@@ -1,0 +1,217 @@
+{
+  "_comment": "Contacts that scam pages copy from the organisations they impersonate, so a risky site showing them never gets them listed (tools/linked-list.mjs, shared/linked.js isOfficialContact). contacts: per organisation, the page the numbers were read from and their canonical keys (phone:+886… as normalizePhone gives, line:<id> as parseTarget gives for line.me links); add only numbers seen on the organisation's own site. Numbers printed without area code (412-xxxx) are only extracted from tel: links, so they are listed with 02. Short codes such as 165, 110, 1911 are never extracted (normalizePhone needs 8+ digits). domains: mailboxes there are official; every brands.json domain is added in code. suffixes: government mail.",
+  "contacts": [
+    {
+      "org": "國泰世華",
+      "source": "https://www.cathaybk.com.tw/cathaybk/personal/contact/help/intro/telephone-service/",
+      "keys": ["phone:+886223831000", "phone:+886800818001", "phone:+886223830100", "phone:+886800508168"]
+    },
+    {
+      "org": "國泰世華 LINE",
+      "source": "https://www.cathaybk.com.tw/cathaybk/contact/",
+      "keys": ["line:cathaybank"]
+    },
+    {
+      "org": "中國信託",
+      "source": "https://www.ctbcbank.com/twrbo/zh_tw/onlinecounter_index/various_services/various_services_csc.html",
+      "keys": ["phone:+886800024365", "phone:+886227458080", "phone:+886227695000", "phone:+886221718822", "phone:+886800057034", "line:ctbcbank_tw"]
+    },
+    {
+      "org": "玉山銀行",
+      "source": "https://www.esunbank.com/zh-tw/about/customer-service",
+      "keys": ["phone:+886221821313", "phone:+886800301313", "phone:+886221821301", "phone:+886221821333"]
+    },
+    {
+      "org": "台新銀行",
+      "source": "https://www.taishinbank.com.tw/",
+      "keys": ["phone:+886226553355", "phone:+886800023123", "phone:+886226551110", "line:taishin"]
+    },
+    {
+      "org": "台北富邦",
+      "source": "https://www.fubon.com/banking/personal/credit_card/foreign-nationals/foreign-nationals.htm",
+      "keys": ["phone:+886287511313"]
+    },
+    {
+      "org": "臺灣銀行",
+      "source": "https://www.bot.com.tw/contact",
+      "keys": ["phone:+886800025168", "phone:+886221910025", "phone:+886800688868", "phone:+886221911070", "phone:+886800585589", "phone:+886221911077"]
+    },
+    {
+      "org": "土地銀行",
+      "source": "https://www.landbank.com.tw/Category/Items/服務專線電話",
+      "keys": ["phone:+886800231590", "phone:+886223146633", "phone:+886800089369", "phone:+886281708206", "phone:+886800282099", "phone:+88624128955"]
+    },
+    {
+      "org": "合作金庫",
+      "source": "https://www.tcb-bank.com.tw/",
+      "keys": ["phone:+886422273131", "phone:+886800033175"]
+    },
+    {
+      "org": "第一銀行",
+      "source": "https://www.firstbank.com.tw/",
+      "keys": ["phone:+886221811111", "phone:+886800031111", "phone:+886221812186", "phone:+886800880611", "phone:+886800505696", "line:firstbank"]
+    },
+    {
+      "org": "華南銀行",
+      "source": "https://www.hncb.com.tw/wps/portal/HNCB/about-hn/contact/service_hotline",
+      "keys": ["phone:+886221810101", "phone:+886800487888", "phone:+886800231039", "phone:+886221810103", "phone:+886800231710", "phone:+886800231719", "phone:+88620308986", "phone:+886221811986"]
+    },
+    {
+      "org": "兆豐銀行",
+      "source": "https://www.megabank.com.tw/about/announcement/service/customer-service",
+      "keys": ["phone:+886800016168", "phone:+886289791559", "line:megabank"]
+    },
+    {
+      "org": "彰化銀行",
+      "source": "https://www.bankchb.com/frontend/mashup.jsp?funcId=283eb49b15",
+      "keys": ["phone:+88624122222", "phone:+886800365889"]
+    },
+    {
+      "org": "永豐銀行",
+      "source": "https://bank.sinopac.com/GCSDsp/DspOnlineService.aspx",
+      "keys": ["phone:+886225059999", "phone:+886800088111"]
+    },
+    {
+      "org": "永豐銀行信用卡",
+      "source": "https://bank.sinopac.com/sinopacbt/personal/credit-card/card-right/report-lost.html",
+      "keys": ["phone:+886225287776", "phone:+886800058888"]
+    },
+    {
+      "org": "中華電信",
+      "source": "https://www.cht.com.tw/zh-tw/home/cht/service/call-line",
+      "keys": ["phone:+886800080123", "phone:+886800080365", "phone:+886928000086"]
+    },
+    {
+      "org": "中華電信 LINE",
+      "source": "https://www.cht.com.tw/home/consumer/member/social",
+      "keys": ["line:chtemome"]
+    },
+    {
+      "org": "台灣大哥大",
+      "source": "https://corp.taiwanmobile.com/footer/static-contact.html",
+      "keys": ["phone:+886809000852", "phone:+886266062999", "phone:+886266062995", "phone:+886266062977", "phone:+886266062910", "phone:+886266062920", "phone:+886266062932"]
+    },
+    {
+      "org": "遠傳電信",
+      "source": "https://www.fetnet.net/content/cbu/tw/support/contact-us.html",
+      "keys": ["phone:+886800058885"]
+    },
+    {
+      "org": "台灣電力",
+      "source": "https://www.taipower.com.tw/",
+      "keys": ["phone:+886223651234"]
+    },
+    {
+      "org": "台灣高鐵",
+      "source": "https://www.thsrc.com.tw/ArticleContent/AFAC38BD-AC68-419A-9B7F-E5C0EBCE3CE8",
+      "keys": ["phone:+886240663000"]
+    },
+    {
+      "org": "統一超商",
+      "source": "https://www.7-11.com.tw/contactus.aspx",
+      "keys": ["phone:+886800008711"]
+    },
+    {
+      "org": "統一超商 LINE",
+      "source": "https://www.7-11.com.tw/line/index.asp",
+      "keys": ["line:7-eleven_tw"]
+    },
+    {
+      "org": "蝦皮購物",
+      "source": "https://university.shopee.tw/AntiFraud/16/398",
+      "keys": ["phone:+886266366559"]
+    },
+    {
+      "org": "momo 購物",
+      "source": "https://tv.momoshop.com.tw/mymomo/membercenter.momo",
+      "keys": ["phone:+88624128200"]
+    },
+    {
+      "org": "PChome",
+      "source": "https://24h.pchome.com.tw/vip",
+      "keys": ["line:pchome24h"]
+    },
+    {
+      "org": "露天拍賣",
+      "source": "https://www.ruten.com.tw/",
+      "keys": ["phone:+886255589168"]
+    },
+    {
+      "org": "新竹物流",
+      "source": "https://www.hct.com.tw/",
+      "keys": ["phone:+88624128866", "line:agx6831i"]
+    },
+    {
+      "org": "街口支付",
+      "source": "https://www.jkopay.com/application",
+      "keys": ["phone:+886287717212"]
+    },
+    {
+      "org": "LINE Pay",
+      "source": "https://pay.line.me/",
+      "keys": ["phone:+886266315166", "phone:+886277506350"]
+    },
+    {
+      "org": "全支付",
+      "source": "https://www.pxpayplus.com/FAQ/%E5%85%B6%E4%BB%96",
+      "keys": ["phone:+886222785200"]
+    },
+    {
+      "org": "中華郵政",
+      "source": "https://www.post.gov.tw/post/internet/Customer_service/index.jsp?ID=160101",
+      "keys": ["phone:+886800700365", "phone:+886423542030"]
+    },
+    {
+      "org": "監理服務網",
+      "source": "user-confirmed 2026-12-03 (mvdis.gov.tw)",
+      "keys": ["phone:+886800231035"]
+    },
+    {
+      "org": "悠遊卡",
+      "source": "https://www.easycard.com.tw/",
+      "keys": ["phone:+88624128880"]
+    },
+    {
+      "org": "一卡通",
+      "source": "https://www.i-pass.com.tw/Page/ContactUsPage",
+      "keys": ["phone:+88677912000", "phone:+886266315190", "line:ipass"]
+    },
+    {
+      "org": "健保署",
+      "source": "user-confirmed 2026-12-04 (nhi.gov.tw)",
+      "keys": ["phone:+886800030598"]
+    },
+    {
+      "org": "遠通電收",
+      "source": "user-confirmed 2026-12-04 (fetc.net.tw)",
+      "keys": ["phone:+886277161998"]
+    },
+    {
+      "org": "電子發票",
+      "source": "user-confirmed 2026-12-04 (einvoice.nat.gov.tw)",
+      "keys": ["phone:+886800521988", "phone:+88624128282"]
+    },
+    {
+      "org": "全家便利商店",
+      "source": "user-confirmed 2026-12-04 (family.com.tw)",
+      "keys": ["phone:+886225239588", "phone:+886800221363"]
+    }
+  ],
+  "domains": [],
+  "suffixes": [
+    ".gov.tw",
+    ".gov",
+    ".gov.hk",
+    ".gov.mo",
+    ".go.jp",
+    ".go.kr",
+    ".gov.sg",
+    ".gov.my",
+    ".go.th",
+    ".gov.ph",
+    ".go.id",
+    ".gov.vn",
+    ".gov.uk",
+    ".gov.au"
+  ]
+}

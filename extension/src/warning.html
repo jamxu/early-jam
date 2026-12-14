@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blocked: scam site · Jam</title>
+  <link rel="stylesheet" href="jam.css">
+</head>
+<body>
+  <main class="warn">
+    <section class="warn-card" aria-labelledby="warn-title">
+      <div class="warn-mark" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 8v5M12 16.5v.01"/><path d="M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+      </div>
+      <h1 id="warn-title">This site is on a scam list</h1>
+      <p class="warn-host" id="host"></p>
+      <p class="warn-why" id="why"></p>
+      <div class="warn-actions">
+        <button class="btn btn-ink" id="leave" type="button" autofocus>Close this tab</button>
+        <button class="text-btn" id="proceed" type="button">Open it anyway</button>
+      </div>
+      <p class="warn-note meta">Jam checked this site on your device and sent only a short hash prefix,
+        never the address. “Open it anyway” lasts until you close the browser.</p>
+    </section>
+  </main>
+  <script type="module" src="warning.js"></script>
+</body>
+</html>

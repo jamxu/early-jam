@@ -1,0 +1,73 @@
+/* Shared by the warning page and the popup. Tokens follow jambrowser.com; system fonts only, so
+   opening a warning never contacts a font host. */
+:root {
+  --bg: #FFFFFF;
+  --soft: #F5F7F6;
+  --ink: #0E1512;
+  --muted: #5B6661;
+  --line: #E4EAE7;
+  --radar: #0A9A5C;
+  --radar-text: #087A49;
+  --radar-tint: #E7F7EE;
+  --danger: #E0343F;
+  --danger-text: #B4232D;
+  --danger-tint: #FDECEE;
+  --font: "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0E1512; --soft: #151F1B; --ink: #EEF3F0; --muted: #9AA7A1; --line: #24312B;
+    --radar-text: #2BE38A; --radar-tint: #12261C; --danger-text: #FF8A91; --danger-tint: #2A1416;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 var(--font); }
+.mono { font-family: var(--mono); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border: 0; border-radius: 999px;
+  padding: .8rem 1.4rem; font: 500 .95rem var(--font); cursor: pointer;
+  transition: transform 150ms var(--ease), background-color 150ms var(--ease); }
+.btn:active { transform: scale(.97); }
+.btn:focus-visible, .text-btn:focus-visible { outline: 2px solid var(--radar); outline-offset: 3px; }
+.btn-ink { background: var(--ink); color: var(--bg); }
+.btn-ink:hover { background: color-mix(in srgb, var(--ink) 85%, var(--radar)); }
+.btn-light { background: var(--soft); color: var(--ink); border: 1px solid var(--line); }
+.btn-light:hover { border-color: var(--muted); }
+.btn[disabled] { opacity: .55; cursor: progress; }
+.text-btn { background: none; border: 0; padding: .25rem 0; color: var(--muted); font: 400 .9rem var(--font);
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.text-btn:hover { color: var(--danger-text); }
+.meta { color: var(--muted); font-size: .82rem; }
+
+/* Warning page */
+.warn { min-height: 100vh; display: grid; place-items: center; padding: 2rem 1rem;
+  background: radial-gradient(120% 70% at 50% 0%, var(--danger-tint), var(--bg) 70%); }
+.warn-card { width: min(560px, 100%); display: grid; gap: 1.25rem; }
+.warn-mark { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center;
+  background: var(--danger); color: #fff; box-shadow: 0 12px 32px -12px var(--danger); }
+.warn h1 { margin: 0; font-size: clamp(1.7rem, 1.2rem + 2vw, 2.4rem); line-height: 1.1; letter-spacing: -.02em; font-weight: 600; }
+.warn-host { margin: 0; padding: .6rem .9rem; border-radius: 12px; background: var(--soft); border: 1px solid var(--line);
+  font: 500 1rem var(--mono); overflow-wrap: anywhere; }
+.warn-why { margin: 0; color: var(--muted); }
+.warn-why strong { color: var(--danger-text); font-weight: 600; }
+.warn-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; margin-top: .5rem; }
+.warn-note { margin: 0; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+
+/* Popup */
+.popup { width: 340px; padding: 1rem; display: grid; gap: .85rem; }
+.popup-head { display: flex; align-items: center; justify-content: space-between; }
+.brand { display: inline-flex; align-items: center; gap: .5rem; font-weight: 600; }
+.brand i { width: 10px; height: 10px; border-radius: 50%; background: var(--radar); box-shadow: 0 0 0 4px var(--radar-tint); }
+.tag { font: 500 .7rem var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: .1rem .5rem; }
+.status { border-radius: 16px; padding: .9rem 1rem; background: var(--soft); border: 1px solid var(--line); display: grid; gap: .2rem; }
+.status-verdict { margin: 0; font-weight: 600; }
+.status-host { margin: 0; font: 400 .8rem var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.status p { margin: 0; }
+.status.is-danger { background: var(--danger-tint); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
+.status.is-danger .status-verdict { color: var(--danger-text); }
+.status.is-safe .status-verdict { color: var(--radar-text); }
+.analyze { display: grid; gap: .5rem; }
+.analyze ul { margin: 0; padding-left: 1.1rem; }
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn:active { transform: none; } }

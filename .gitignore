@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
+
+# Built browser extension (node extension/build.mjs)
+extension/dist/
+
+# Pipeline output: downloaded registration feeds, lists and labels (never committed)
+gap-check/out/

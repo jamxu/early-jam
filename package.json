@@ -1,0 +1,14 @@
+{
+  "name": "early-jam",
+  "private": true,
+  "type": "module",
+  "description": "Open detection of newly registered scam, phishing and impersonation domains in Asia, for civil society.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\" && cd gap-check && python3 -m unittest discover tests",
+    "shared": "node tools/sync-shared.mjs",
+    "extension": "node extension/build.mjs",
+    "e2e": "node extension/e2e.mjs",
+    "popular": "node tools/popular.mjs"
+  }
+}

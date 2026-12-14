@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Jam</title>
+  <link rel="stylesheet" href="jam.css">
+</head>
+<body>
+  <main class="popup">
+    <header class="popup-head">
+      <span class="brand"><i aria-hidden="true"></i>Jam</span>
+      <span class="tag">Prototype</span>
+    </header>
+    <section class="status" id="status" aria-live="polite">
+      <p class="status-verdict" id="verdict">Checking…</p>
+      <p class="status-host" id="host"></p>
+      <p class="meta" id="detail"></p>
+    </section>
+    <section class="analyze" id="analyze" hidden>
+      <button class="btn btn-light" id="analyze-btn" type="button">Analyze this site</button>
+      <p class="meta">Sends this page's address to Jam for an automatic check and human review.
+        Page checks never do this on their own.</p>
+      <div id="analyze-result" aria-live="polite"></div>
+    </section>
+  </main>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
