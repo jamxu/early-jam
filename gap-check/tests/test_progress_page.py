@@ -332,6 +332,57 @@ class TestExposureRow(unittest.TestCase):
         self.assertEqual(self.run_with("host,sampled_at\na.top,not-a-date\n"), self.PAGE)
 
 
+class TestCofactsExtensionRow(unittest.TestCase):
+    """--exposure 目錄裡的 samples.csv 加上 review-*.csv：第 04 節 Cofacts 擴充功能離線測試列每天重算。"""
+    PAGE = "a<!-- auto:cofacts-extension-row -->old<!-- /auto:cofacts-extension-row -->b"
+    SAMPLES = "host,sampled_at,sb,dns,page_hit,jam_label\na.top,2026-12-10,,live,shop_scam,unlisted\n"
+
+    def run_with(self, samples=None, review=None):
+        import tempfile
+        from pathlib import Path
+        from progress_page import apply_cofacts_extension
+        with tempfile.TemporaryDirectory() as d:
+            if samples is not None:
+                (Path(d) / "samples.csv").write_text(samples, encoding="utf-8")
+            if review is not None:
+                (Path(d) / "review-exposure-20261214.csv").write_text(review, encoding="utf-8")
+            return apply_cofacts_extension(self.PAGE, Path(d))
+
+    def test_counts_reviews_found_next_to_the_samples(self):
+        got = self.run_with(self.SAMPLES, "host,review_verdict,review_risk_type\na.top,,shop_scam\n")
+        self.assertIn("1 of 50 samples checked by a person", got)
+        self.assertNotIn("-->old<!--", got)
+
+    def test_no_reviews_yet_still_shows_collecting(self):
+        self.assertIn("0 of 50", self.run_with(self.SAMPLES))
+
+    def test_reads_reviews_pulled_from_the_cloud(self):
+        import tempfile
+        from pathlib import Path
+        from progress_page import apply_cofacts_extension
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "samples.csv").write_text(self.SAMPLES, encoding="utf-8")
+            (Path(d) / "reviews-cloud.csv").write_text("host,review_verdict,review_risk_type\na.top,,shop_scam\n",
+                                                       encoding="utf-8")
+            self.assertIn("1 of 50", apply_cofacts_extension(self.PAGE, Path(d)))
+
+    def test_the_macs_review_file_wins_over_an_older_cloud_copy(self):
+        import tempfile
+        from pathlib import Path
+        from progress_page import _exposure_reviews
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "review-exposure-20261214.csv").write_text("host,review_verdict,review_risk_type\na.top,,fraud\n",
+                                                                  encoding="utf-8")
+            (Path(d) / "reviews-cloud.csv").write_text("host,review_verdict,review_risk_type\na.top,benign,\n",
+                                                       encoding="utf-8")
+            rows = _exposure_reviews(Path(d))
+            self.assertEqual(rows[-1]["review_risk_type"], "fraud")  # 同網域後讀的覆蓋先讀的
+
+    def test_missing_or_broken_samples_keep_the_row(self):
+        self.assertEqual(self.run_with(), self.PAGE)
+        self.assertEqual(self.run_with("host\n"), self.PAGE)
+
+
 class TestUnblockedRow(unittest.TestCase):
     """第 04 節在線且未被擋的天數列：讀 liveness.csv；還沒有在線紀錄或審核檔有問題時保留原樣。"""
     PAGE = "a<!-- auto:unblocked-row -->old<!-- /auto:unblocked-row -->b"

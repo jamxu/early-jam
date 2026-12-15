@@ -9,7 +9,7 @@
 （預設 out/nrd，NAS 上是掛載的 /nrd），沒有檔案時該列照實寫沒有清單。
 給了 --ct（NAS 上是掛載的 /ct）才重算第 04 節 CT 比新註冊清單早的時間列（gapcheck/ct_lead.py），一樣讀 --nrd。
 給了 --exposure（tools/exposure-sync.mjs pull 寫出 samples.csv、events.csv 的目錄）才重算第 04 節曝光點取樣列
-（gapcheck/exposure_stats.py）。
+（gapcheck/exposure_stats.py），以及同目錄 review-*.csv 人工審核後的 Cofacts 擴充功能離線測試列（gapcheck/exposure_review.py）。
 第 04 節在線且未被擋的天數列讀 liveness.csv（daily_watch.py 每天寫、watch-sync 同步；gapcheck/unblocked.py），
 還沒有任何在線紀錄時保留原樣。
 """
@@ -32,6 +32,7 @@ from gapcheck.leadstats import lead_summary, sb_share
 from gapcheck.pilotchart import has_days_before, KIND_NAMES, render_charts
 from gapcheck.review import corrected_labels, flagged_reviews, human_reviews, precision
 from gapcheck.ct_lead import ct_lead, render_ct_lead_row
+from gapcheck.exposure_review import extension_stats, render_extension_row
 from gapcheck.exposure_stats import exposure_stats, render_exposure_row
 from gapcheck.tw165_recall import load_nrd, recall, render_recall_row, wanted_names
 from gapcheck.unblocked import render_unblocked_row, unblocked_days
@@ -394,6 +395,24 @@ def apply_exposure(page: str, exposure_dir: Path) -> str:
     return replace_if_present(page, "exposure-row", render_exposure_row(st))
 
 
+def _exposure_reviews(exposure_dir: Path) -> List[dict]:
+    """Mac 上是 review-*.csv；NAS 上是 exposure-sync pull 從雲端寫出的 reviews-cloud.csv。
+    兩者都有時同網域以 Mac 的審核檔為準（可能比上次推送的雲端值新）。"""
+    files = [exposure_dir / "reviews-cloud.csv", *sorted(exposure_dir.glob("review-*.csv"))]
+    return [r for f in files for r in _read_csv(f)]
+
+
+def apply_cofacts_extension(page: str, exposure_dir: Path) -> str:
+    """第 04 節 Cofacts 擴充功能離線測試列：樣本加上同目錄的 review-*.csv；沒有樣本或檔案壞掉時保留原樣。"""
+    try:
+        samples = _read_csv(exposure_dir / "samples.csv")
+        st = extension_stats(samples, _exposure_reviews(exposure_dir)) if samples else None
+    except (OSError, ValueError, KeyError, TypeError, csv.Error) as e:
+        print(f"擴充功能離線測試列略過：{type(e).__name__}", file=sys.stderr)  # 不印例外內容，避免帶出網址
+        return page
+    return replace_if_present(page, "cofacts-extension-row", render_extension_row(st)) if st else page
+
+
 def _stamp_text(latest: dict) -> str:
     missing = [name for name, key in (("OpenTimestamps", "ots"), ("RFC 3161", "tsr")) if not latest.get(key)]
     if not missing:
@@ -492,6 +511,7 @@ def main() -> None:
     exposure_dir = path_arg(sys.argv, "--exposure")
     if exposure_dir:
         new = apply_exposure(new, exposure_dir)
+        new = apply_cofacts_extension(new, exposure_dir)
     new = apply_commitment(new, site)
     if new == page:
         print("進度頁：數字沒有變化")
