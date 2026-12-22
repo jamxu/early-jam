@@ -1,0 +1,273 @@
+{
+  "lang": {
+    "message": "en"
+  },
+  "extName": {
+    "message": "Scam Jammer"
+  },
+  "extDescription": {
+    "message": "Warns before a known scam site opens. Checks run on your device; only hash prefixes are sent."
+  },
+  "popupTag": {
+    "message": "Beta"
+  },
+  "popupChecking": {
+    "message": "Checking…"
+  },
+  "popupSendButton": {
+    "message": "Send this site to Jam"
+  },
+  "popupSendNote": {
+    "message": "Looks like a scam? Sending it lets Jam warn the next person. Only the site name (like shop.example.com) is sent, never the full address. Jam checks it automatically, then a person reviews it."
+  },
+  "popupSending": {
+    "message": "Sending…"
+  },
+  "popupSent": {
+    "message": "Sent. Automatic check: $LABEL$, waiting for human review",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupNoSigns": {
+    "message": "No warning signs found automatically."
+  },
+  "popupSuspiciousVerdict": {
+    "message": "$LABEL$: flagged by Jam's automatic checks",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSuspiciousDetail": {
+    "message": "Not confirmed by a person yet, so Jam does not block the page."
+  },
+  "popupListedVerdict": {
+    "message": "$LABEL$: on known scam lists",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "listedBy": {
+    "message": "Listed by $SOURCES$.",
+    "placeholders": {
+      "sources": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSafeVerdict": {
+    "message": "Not on Jam's list"
+  },
+  "popupSafeDetail": {
+    "message": "That is not a safety verdict: new scams appear every day."
+  },
+  "popupSkipVerdict": {
+    "message": "Not a web page"
+  },
+  "popupSkipDetail": {
+    "message": "Jam checks http and https pages."
+  },
+  "popupErrorVerdict": {
+    "message": "Can't check right now"
+  },
+  "popupErrorDetail": {
+    "message": "Jam's list could not be downloaded. Pages open unchecked until it is."
+  },
+  "sendErrorDailyLimit": {
+    "message": "You've reached today's limit for sending sites."
+  },
+  "sendErrorPlatform": {
+    "message": "This is an account on a social or messaging platform. Sending the site would report the whole platform, so Jam doesn't send it."
+  },
+  "sendErrorNotSite": {
+    "message": "Only web sites can be sent."
+  },
+  "sendErrorInvalid": {
+    "message": "Jam can't take this address (for example, a bare IP address)."
+  },
+  "sendErrorOffline": {
+    "message": "Jam can't be reached right now. Try again later."
+  },
+  "bannerSwitchTitle": {
+    "message": "Banner on suspicious sites"
+  },
+  "bannerSwitchOn": {
+    "message": "Banner on suspicious sites: on"
+  },
+  "bannerSwitchOff": {
+    "message": "Banner on suspicious sites: off"
+  },
+  "bannerTurnOn": {
+    "message": "Turn on"
+  },
+  "bannerTurnOff": {
+    "message": "Turn off"
+  },
+  "bannerSwitchNote": {
+    "message": "Adds a bar to the top of pages that only Jam's automatic checks flag, instead of a warning page. Turning it on asks to change sites; Jam still reads nothing from pages and sends nothing."
+  },
+  "warnListedTitle": {
+    "message": "This site is on a scam list"
+  },
+  "warnSuspiciousTitle": {
+    "message": "This site looks suspicious"
+  },
+  "warnListedWhy": {
+    "message": ": it appears on known scam lists."
+  },
+  "warnSuspiciousWhy": {
+    "message": ": Jam's automatic checks found signs of a scam."
+  },
+  "warnWhyListedBy": {
+    "message": "$WHY$ $LISTED$",
+    "placeholders": {
+      "why": {
+        "content": "$1"
+      },
+      "listed": {
+        "content": "$2"
+      }
+    }
+  },
+  "warnUnknownSite": {
+    "message": "Unknown site"
+  },
+  "warnClose": {
+    "message": "Close this tab"
+  },
+  "warnOpenAnyway": {
+    "message": "Open it anyway"
+  },
+  "warnNote": {
+    "message": "Jam checked this site on your device and sent only a short hash prefix, never the address. “Open it anyway” lasts until you close the browser."
+  },
+  "bannerTitle": {
+    "message": "Jam: this site looks suspicious"
+  },
+  "bannerBody": {
+    "message": "Jam's automatic checks found signs of a scam here. A person has not confirmed it yet, so the page stays open: be careful before you sign in, pay or add a contact."
+  },
+  "bannerSeeWhy": {
+    "message": "See why"
+  },
+  "bannerReport": {
+    "message": "Report a mistake"
+  },
+  "bannerGotIt": {
+    "message": "Got it"
+  },
+  "guardPasswordTitle": {
+    "message": "Jam: Type a password on this site?"
+  },
+  "guardPasswordBody": {
+    "message": "Jam's automatic checks flagged this site. Scam sites copy real sign-in pages to take passwords. Continue only if you are sure this is the real site."
+  },
+  "guardCardTitle": {
+    "message": "Jam: Enter card details on this site?"
+  },
+  "guardCardBody": {
+    "message": "Jam's automatic checks flagged this site. Scam shops take card numbers and never deliver. Continue only if you trust this shop."
+  },
+  "guardSubmitTitle": {
+    "message": "Jam: Send this form?"
+  },
+  "guardSubmitBody": {
+    "message": "Jam's automatic checks flagged this site. What you send here may go to scammers. Continue only if you trust this site."
+  },
+  "guardLineTitle": {
+    "message": "Jam: Add a LINE contact from this site?"
+  },
+  "guardLineBody": {
+    "message": "Investment and shopping scams often move people to LINE and then ask for money. Continue only if you know who you are adding."
+  },
+  "guardWalletTitle": {
+    "message": "Jam: You copied a crypto wallet address"
+  },
+  "guardWalletBody": {
+    "message": "Jam's automatic checks flagged this site. Scam sites ask for transfers to addresses like this, and a transfer cannot be undone. Do not send money unless you know who receives it."
+  },
+  "guardGoBack": {
+    "message": "Go back"
+  },
+  "guardContinue": {
+    "message": "Continue anyway"
+  },
+  "guardOk": {
+    "message": "OK"
+  },
+  "label_CRITICAL": {
+    "message": "Critical"
+  },
+  "label_DANGEROUS": {
+    "message": "Dangerous"
+  },
+  "label_SUSPICIOUS": {
+    "message": "Suspicious"
+  },
+  "label_LOW_RISK": {
+    "message": "Low risk"
+  },
+  "label_NO_KNOWN_RISK": {
+    "message": "No signals found"
+  },
+  "reason_name_pattern_strong": {
+    "message": "The name looks like known scam domains"
+  },
+  "reason_name_pattern_weak": {
+    "message": "The name shares some traits with scam domains"
+  },
+  "reason_new_domain": {
+    "message": "Registered in the last 30 days"
+  },
+  "reason_page_shop_scam": {
+    "message": "Page looks like a one-page scam shop"
+  },
+  "reason_page_false_ad": {
+    "message": "Page makes exaggerated health claims"
+  },
+  "reason_page_gambling": {
+    "message": "Page shows gambling content"
+  },
+  "reason_page_adult": {
+    "message": "Page shows adult content"
+  },
+  "reason_page_gore": {
+    "message": "Page mentions graphic violence"
+  },
+  "reason_page_phishing": {
+    "message": "Page imitates a known brand and asks for passwords or card details"
+  },
+  "reason_linked_listed": {
+    "message": "Page links to a target already on scam lists"
+  },
+  "reason_kit_match": {
+    "message": "Page is built from the same scam kit as a listed site"
+  },
+  "source_tw165": {
+    "message": "Taiwan 165 (NPA)"
+  },
+  "source_tw165_invest": {
+    "message": "Taiwan 165 investment scam reports (NPA)"
+  },
+  "source_jam_review": {
+    "message": "Jam review"
+  },
+  "source_jam_auto": {
+    "message": "Jam automatic check"
+  },
+  "source_jam_linked": {
+    "message": "Shown on a listed risky site"
+  },
+  "source_ftc_dnc": {
+    "message": "FTC Do Not Call complaints"
+  },
+  "source_hkma_fraud": {
+    "message": "HKMA fraudulent bank websites"
+  }
+}

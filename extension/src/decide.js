@@ -13,6 +13,12 @@ const WEB = new Set(["http:", "https:"]);
  * SUSPICIOUS entries come from node-confirmed automatic checks and get a milder warning page. */
 export const isWarning = (entry) => entry.status === "ACTIVE" && WARN_LABELS.has(entry.label);
 
+/** Graded warnings: a site flagged only by Jam's automatic checks gets a banner, never the full-page block. */
+export function actionFor(result) {
+  if (result.verdict !== "warn") return "none";
+  return result.match.label === "SUSPICIOUS" ? "banner" : "block";
+}
+
 /** Lookup keys for an http(s) page, or null for anything else. */
 export function pageKeys(url) {
   let protocol;

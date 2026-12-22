@@ -426,11 +426,11 @@ def render_commitment(index: dict, has_key: bool) -> str:
     """第 04 節每日承諾狀態：最新一天的 root、筆數與時間戳；公鑰檔存在才放連結。"""
     latest = index["latest"]
     day, root = html.escape(str(latest["day"])), html.escape(str(latest["root"]))
-    key = ' Public key: <a href="/keys/jam-signing.pub.pem">jam-signing.pub.pem</a>.' if has_key else ""
+    key = ' Public key: <a href="keys/jam-signing.pub.pem">jam-signing.pub.pem</a>.' if has_key else ""
     return (f"Published daily since {html.escape(str(index['started']))}. Latest: "
-            f'<a href="/commitments/{day}.json">{day}</a>, {int(latest["leaves"]):,} flags, root '
+            f'<a href="commitments/{day}.json">{day}</a>, {int(latest["leaves"]):,} flags, root '
             f"<code>{root[:16]}…</code>, signed and {_stamp_text(latest)}. "
-            f'All days: <a href="/commitments/index.json">/commitments/index.json</a>.{key}')
+            f'All days: <a href="commitments/index.json">/commitments/index.json</a>.{key}')
 
 
 def apply_commitment(page: str, site: Path) -> str:

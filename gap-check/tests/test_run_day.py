@@ -25,14 +25,37 @@ class TestRunDay(unittest.TestCase):
     @mock.patch.object(daily_watch, "labeled_domains", return_value={"done.top"})
     @mock.patch.object(daily_watch, "candidates", return_value=[("hit.top", 5.0), ("quiet.top", 4.3)])
     def test_split(self, cands, *_):
-        rows, cand_rows, promoted, _ = daily_watch.run_day([], None, set(), "2026-11-26")
+        rows, cand_rows, promoted, _ = daily_watch.run_day([], None, set(), "2026-11-22")
         self.assertEqual(cands.call_args[0][2], {"done.top", "old.top", "stale.top"})
-        self.assertEqual(calls[0][0], [("hit.top", 5.0), ("quiet.top", 4.3), ("old.top", 4.4)])
-        self.assertEqual(calls[0][1], {"old.top": "2026-11-20"})
+        self.assertEqual(calls[0][0], [("hit.top", 5.0), ("quiet.top", 4.3)])
+        self.assertEqual(calls[1][0], [("old.top", 4.4)])
+        self.assertEqual(calls[1][1], {"old.top": "2026-11-20"})
         self.assertEqual([r["domain"] for r in rows], ["hit.top", "old.top"])
         self.assertEqual([r["domain"] for r in cand_rows], ["quiet.top"])
-        self.assertEqual(cand_rows[0]["first_seen"], "2026-11-26")
+        self.assertEqual(cand_rows[0]["first_seen"], "2026-11-22")
         self.assertEqual(promoted, 1)
+
+    def test_candidates_are_rechecked_for_five_days(self):
+        self.assertEqual(daily_watch.CANDIDATE_DAYS, 5)
+
+    @mock.patch.object(daily_watch, "OLD_BATCH", 1)
+    @mock.patch.object(daily_watch, "build_rows", side_effect=fake_build)
+    @mock.patch.object(daily_watch, "labeled_domains", return_value=set())
+    @mock.patch.object(daily_watch, "candidates", return_value=[("quiet.top", 4.3)])
+    def test_old_candidates_stop_at_the_time_budget_newest_first(self, *_):
+        old = [{"domain": f"o{i}.top", "score": "4.40", "first_seen": f"2026-11-2{i}"} for i in range(1, 4)]
+        clock = {"now": 0.0}
+
+        def build_then_run_out(todo, stopped, today, since):
+            clock["now"] = daily_watch.RUN_BUDGET + 1 if since else 10.0  # 第一批舊候選抓完就超時
+            return fake_build(todo, stopped, today, since)
+        with mock.patch.object(daily_watch, "read_csv", return_value=old), \
+                mock.patch.object(daily_watch, "build_rows", side_effect=build_then_run_out), \
+                mock.patch.object(daily_watch.time, "monotonic", side_effect=lambda: clock["now"]):
+            _, cand_rows, _, note = daily_watch.run_day([], None, set(), "2026-11-24")
+        self.assertEqual([c[0] for c in calls], [[("quiet.top", 4.3)], [("o3.top", 4.4)]])
+        self.assertEqual([r["domain"] for r in cand_rows], ["quiet.top"])
+        self.assertIn("舊候選重抓 1／3 筆（超過時間上限，其餘 2 筆留到隔天）", note)
 
 
 SEED_DAY = ["aaaaaa.asia", "bbbbbb.asia", "cccccc.asia", "dddddd.asia", "eeeeee.asia"]
@@ -42,6 +65,15 @@ def seed_build(todo, stopped, today, since):
     calls.append((todo, since))
     sources = {"aaaaaa.asia": "safebrowsing", "bbbbbb.asia": "page", "cccccc.asia": "safebrowsing"}
     return [{"domain": d, "source": sources[d], "evidence": ""} if d in sources else None for d, _ in todo]
+
+
+class TestPageWorkers(unittest.TestCase):
+    def test_pages_use_their_own_pool_size(self):
+        self.assertGreater(daily_watch.PAGE_WORKERS, daily_watch.DNS_WORKERS)
+        with mock.patch.object(daily_watch, "ThreadPoolExecutor", wraps=daily_watch.ThreadPoolExecutor) as pool, \
+                mock.patch.object(daily_watch, "fetch_site", return_value=daily_watch.NO_PAGE):
+            daily_watch.page_hits(["a.top"], ["live"])
+        pool.assert_called_once_with(max_workers=daily_watch.PAGE_WORKERS)
 
 
 class TestCampaign(unittest.TestCase):

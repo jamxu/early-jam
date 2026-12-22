@@ -13,7 +13,7 @@ from gapcheck.nrdscore import split_name
 SEED_SOURCES = {"safebrowsing", "page"}  # 只用 Safe Browsing 與頁面規則的標記，不用只靠名稱的標記
 MIN_SEEDS = 2  # 同一群至少幾個種子，避免單一誤判擴散
 MAX_GROUP = 1000  # 群太大代表型態太常見（.com 每天「6 個字母」約 2,000 個）
-MAX_PER_DAY = 1500  # 每天新增的擴散候選上限：每個候選要每天重抓 14 天
+MAX_PER_DAY = 1500  # 每天新增的擴散候選上限：每個候選要每天重抓 5 天
 
 
 def shape(domain: str) -> str:
