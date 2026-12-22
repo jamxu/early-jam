@@ -423,8 +423,10 @@ class TestCommitmentStatus(unittest.TestCase):
     def test_shows_the_latest_day_with_links_to_the_files_and_the_key(self):
         got = apply_commitment(self.PAGE, self.site(self.INDEX, key=True))
         for part in ("since 2026-12-14", "2026-12-20", "450 flags", "abababababababab", "OpenTimestamps", "RFC 3161",
-                     'href="/commitments/index.json"', 'href="/commitments/2026-12-20.json"', 'href="/keys/jam-signing.pub.pem"'):
+                     'href="commitments/index.json"', 'href="commitments/2026-12-20.json"', 'href="keys/jam-signing.pub.pem"'):
             self.assertIn(part, got)
+        # 站內連結用相對路徑，跟其他頁一致；jam-site 的連結測試會把 /x 當成檔案系統根目錄而失敗
+        self.assertNotIn('href="/', got)
         self.assertNotIn("-->old<!--", got)
 
     def test_names_a_missing_timestamp_and_leaves_out_a_missing_key(self):

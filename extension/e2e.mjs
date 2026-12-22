@@ -3,6 +3,7 @@
 // assert that no request ever names a visited host. Needs Playwright (not a project dependency):
 //   PLAYWRIGHT_MODULE=/path/to/node_modules/playwright/index.mjs npm run e2e -- <listed-domain> [screenshot-dir]
 //   JAM_API=https://<project>.supabase.co/functions/v1 …   # against production instead of local Supabase
+//   JAM_PUBLIC_KEY=~/jam-dev/jam-signing.pub.pem …          # local Supabase: the key the local bloom was signed with
 // The run builds dist/ against its recording proxy, then rebuilds it for the production API.
 
 import assert from "node:assert/strict";
@@ -18,6 +19,8 @@ const PROXY_PORT = 8792;
 const DIST = fileURLToPath(new URL("dist/chrome", import.meta.url));
 const [LISTED, SHOTS] = process.argv.slice(2);
 const seen = [];
+// The interface language (JAM_LOCALE=zh-TW for Chinese). Chromium on macOS ignores it and follows the system language.
+const LOCALE = process.env.JAM_LOCALE ?? "en-US";
 
 function listen(port, handler) {
   return new Promise((resolve) => { const s = createServer(handler).listen(port, "127.0.0.1", () => resolve(s)); });
@@ -34,8 +37,8 @@ async function proxy(req, res) {
 
 async function launch(chromium) {
   const context = await chromium.launchPersistentContext(await mkdtemp(`${tmpdir()}/jam-e2e-`), {
-    channel: "chromium",
-    args: [`--disable-extensions-except=${DIST}`, `--load-extension=${DIST}`,
+    channel: "chromium", locale: LOCALE,
+    args: [`--disable-extensions-except=${DIST}`, `--load-extension=${DIST}`, `--lang=${LOCALE}`,
       "--host-resolver-rules=MAP * 127.0.0.1, EXCLUDE localhost"],
   });
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
@@ -64,7 +67,7 @@ async function run(chromium) {
   assert.ok(page.url().startsWith(`chrome-extension://${extensionId}/warning.html`));
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/warning-1280.png` });
 
-  await page.getByRole("button", { name: "Open it anyway" }).click();
+  await page.click("#proceed"); // by id: the label follows the interface language
   await page.waitForURL(new RegExp(LISTED.replace(/\./g, "\\.")));
 
   await expectWarning(page, `http://shop.${LISTED}:${PAGE_PORT}/`);
@@ -84,7 +87,8 @@ function assertPrivacy() {
 
 async function main() {
   assert.ok(LISTED, "usage: node extension/e2e.mjs <listed-domain> [screenshot-dir]");
-  execFileSync(process.execPath, [fileURLToPath(new URL("build.mjs", import.meta.url)), "--api", `http://127.0.0.1:${PROXY_PORT}`]);
+  const key = process.env.JAM_PUBLIC_KEY ? ["--key", process.env.JAM_PUBLIC_KEY] : [];
+  execFileSync(process.execPath, [fileURLToPath(new URL("build.mjs", import.meta.url)), "--api", `http://127.0.0.1:${PROXY_PORT}`, ...key]);
   const servers = [await listen(PAGE_PORT, dummyPage), await listen(PROXY_PORT, proxy)];
   try {
     const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? "playwright");
