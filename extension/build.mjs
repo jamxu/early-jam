@@ -2,27 +2,47 @@
 // Not for store upload (Phase 0). The manifest lives here so both builds come from one definition.
 //   node extension/build.mjs
 //   node extension/build.mjs --api http://127.0.0.1:54321/functions/v1   # local or test API
+//   node extension/build.mjs --api … --key ~/jam-dev/jam-signing.pub.pem    # trust a local signing key
 
+import { createHash, createPublicKey } from "node:crypto";
 import { cp, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+
+import { BLOOM_MIRROR_URL } from "./src/api.js";
+import { SITE_ORIGINS } from "./src/respond.js";
 
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
 const PROD_API = "https://gotpajbondtyhqpparjb.supabase.co/functions/v1";
 const VERSION = "0.1.0";
 
-/** Manifest V3 for "chrome" or "firefox", allowed to reach only the API origin. */
+/** Manifest V3 for "chrome" or "firefox", allowed to reach only the API and the bloom mirror. Site access for the
+ * suspicious-site banner is optional: the popup asks for it, so installing shows no new warning. */
 export function manifest(browser, api) {
   const base = {
-    manifest_version: 3, name: "Jam (prototype)", version: VERSION,
-    description: "Warns before a known scam site opens. Checks run on your device; only hash prefixes are sent.",
-    permissions: ["webNavigation", "storage", "activeTab"],
-    host_permissions: [`${new URL(api).origin}/*`],
-    action: { default_title: "Jam", default_popup: "popup.html" },
+    // Name and description per language come from src/_locales (English unless the browser is zh-TW).
+    manifest_version: 3, name: "__MSG_extName__", version: VERSION, default_locale: "en",
+    description: "__MSG_extDescription__",
+    permissions: ["webNavigation", "storage", "activeTab", "scripting"],
+    host_permissions: [`${new URL(api).origin}/*`, `${new URL(BLOOM_MIRROR_URL).origin}/*`],
+    optional_host_permissions: SITE_ORIGINS,
+    action: { default_title: "__MSG_extName__", default_popup: "popup.html" },
   };
-  if (browser === "chrome") return { ...base, background: { service_worker: "background.js", type: "module" } };
+  // Ed25519 in WebCrypto, which checks the bloom signature: Chrome 137, Firefox 129.
+  if (browser === "chrome") return { ...base, minimum_chrome_version: "137", background: { service_worker: "background.js", type: "module" } };
   return { ...base, background: { scripts: ["background.js"], type: "module" },
-    browser_specific_settings: { gecko: { id: "prototype@jambrowser.com", strict_min_version: "128.0" } } };
+    browser_specific_settings: { gecko: { id: "prototype@jambrowser.com", strict_min_version: "129.0" } } };
+}
+
+/** { id, spki } for a public key PEM, as src/key.js holds it (id as in tools/signing.mjs keyId). */
+export function trustedKey(publicPem) {
+  const der = createPublicKey(publicPem).export({ type: "spki", format: "der" });
+  return { id: createHash("sha256").update(der).digest("hex").slice(0, 16), spki: der.toString("base64") };
+}
+
+async function trustKey(dir, keyPath) {
+  const key = trustedKey(await readFile(keyPath, "utf8"));
+  await writeFile(`${dir}/key.js`, `export const JAM_KEY = ${JSON.stringify(key)};\n`);
 }
 
 async function pointAt(dir, api) {
@@ -32,18 +52,19 @@ async function pointAt(dir, api) {
   await writeFile(file, source.replace(PROD_API, api));
 }
 
-async function buildFor(browser, api) {
+async function buildFor(browser, api, keyPath) {
   const dir = `${ROOT}dist/${browser}`;
   await rm(dir, { recursive: true, force: true });
   await cp(`${ROOT}src`, dir, { recursive: true });
   await writeFile(`${dir}/manifest.json`, `${JSON.stringify(manifest(browser, api), null, 2)}\n`);
   if (api !== PROD_API) await pointAt(dir, api);
+  if (keyPath) await trustKey(dir, keyPath);
   return dir;
 }
 
 async function main() {
-  const { values } = parseArgs({ options: { api: { type: "string", default: PROD_API } } });
-  for (const browser of ["chrome", "firefox"]) process.stdout.write(`${await buildFor(browser, values.api)}\n`);
+  const { values } = parseArgs({ options: { api: { type: "string", default: PROD_API }, key: { type: "string" } } });
+  for (const browser of ["chrome", "firefox"]) process.stdout.write(`${await buildFor(browser, values.api, values.key)}\n`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

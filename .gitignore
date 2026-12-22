@@ -8,3 +8,6 @@ extension/dist/
 
 # Pipeline output: downloaded registration feeds, lists and labels (never committed)
 gap-check/out/
+
+# Store screenshots (node extension/store/shots.mjs); regenerate before uploading
+extension/store/shots/

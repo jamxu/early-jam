@@ -1,6 +1,6 @@
 import unittest
 
-from gapcheck.candidates import CANDIDATE_FIELDS, new_rows, pending
+from gapcheck.candidates import CANDIDATE_FIELDS, batches_until, new_rows, newest_first, pending
 
 
 def cand(domain: str, first_seen: str, score: str = "4.50") -> dict:
@@ -17,6 +17,26 @@ class TestPending(unittest.TestCase):
     def test_boundary_day_is_included(self):
         self.assertIn("a.top", pending([cand("a.top", "2026-11-12")], set(), "2026-11-26", 14))
         self.assertNotIn("a.top", pending([cand("a.top", "2026-11-11")], set(), "2026-11-26", 14))
+
+
+class TestNewestFirst(unittest.TestCase):
+    def test_orders_by_first_seen_descending_then_domain(self):
+        old = {"b.top": ("2026-12-10", 4.5), "a.top": ("2026-12-10", 4.6), "c.top": ("2026-12-12", 4.3)}
+        self.assertEqual(newest_first(old), [("c.top", 4.3), ("a.top", 4.6), ("b.top", 4.5)])
+
+
+class TestBatchesUntil(unittest.TestCase):
+    def test_yields_batches_of_the_given_size(self):
+        got = list(batches_until([1, 2, 3, 4, 5], 2, lambda: 0.0, 10.0))
+        self.assertEqual(got, [[1, 2], [3, 4], [5]])
+
+    def test_stops_starting_batches_once_the_deadline_passes(self):
+        ticks = iter([0.0, 5.0, 11.0, 12.0])
+        got = list(batches_until([1, 2, 3, 4, 5], 2, lambda: next(ticks), 10.0))
+        self.assertEqual(got, [[1, 2], [3, 4]])
+
+    def test_nothing_when_already_past_the_deadline(self):
+        self.assertEqual(list(batches_until([1, 2], 2, lambda: 20.0, 10.0)), [])
 
 
 class TestNewRows(unittest.TestCase):

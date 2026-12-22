@@ -12,14 +12,18 @@
       <div class="warn-mark" aria-hidden="true">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 8v5M12 16.5v.01"/><path d="M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
       </div>
-      <h1 id="warn-title">This site is on a scam list</h1>
+      <h1 id="warn-title" data-i18n="warnListedTitle">This site is on a scam list</h1>
       <p class="warn-host" id="host"></p>
       <p class="warn-why" id="why"></p>
+      <p class="warn-links" id="links">
+        <a id="see-why" target="_blank" rel="noopener noreferrer" data-i18n="bannerSeeWhy">See why</a>
+        <a id="report" target="_blank" rel="noopener noreferrer" data-i18n="bannerReport">Report a mistake</a>
+      </p>
       <div class="warn-actions">
-        <button class="btn btn-ink" id="leave" type="button" autofocus>Close this tab</button>
-        <button class="text-btn" id="proceed" type="button">Open it anyway</button>
+        <button class="btn btn-ink" id="leave" type="button" autofocus data-i18n="warnClose">Close this tab</button>
+        <button class="text-btn" id="proceed" type="button" data-i18n="warnOpenAnyway">Open it anyway</button>
       </div>
-      <p class="warn-note meta">Jam checked this site on your device and sent only a short hash prefix,
+      <p class="warn-note meta" data-i18n="warnNote">Jam checked this site on your device and sent only a short hash prefix,
         never the address. “Open it anyway” lasts until you close the browser.</p>
     </section>
   </main>

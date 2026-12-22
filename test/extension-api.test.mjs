@@ -57,3 +57,31 @@ describe("extension api lookup", () => {
     assert.equal(calls[0].init.credentials, "omit");
   });
 });
+
+describe("extension api submitSite", () => {
+  test("sends only the site's host name: no path, query or fragment leaves the browser", async () => {
+    reply({ success: true, data: { label: "SUSPICIOUS", status: "PENDING_REVIEW" } });
+    const api = await freshApi();
+    await api.submitSite("https://shop.scam.test/checkout?token=secret#card");
+    assert.equal(calls.length, 1);
+    assert.match(calls[0].url, /\/analyze$/);
+    assert.deepEqual(JSON.parse(calls[0].init.body), { target: "shop.scam.test" });
+    assert.equal(calls[0].init.credentials, "omit");
+  });
+
+  test("does not turn a social account page into a report of the whole platform", async () => {
+    reply({ success: true, data: {} });
+    const api = await freshApi();
+    for (const url of ["https://facebook.com/someone", "https://line.me/ti/p/abc", "https://t.me/scammer"]) {
+      await assert.rejects(api.submitSite(url), /platform_account/, url);
+    }
+    assert.equal(calls.length, 0);
+  });
+
+  test("refuses a page without a host name instead of sending it", async () => {
+    reply({ success: true, data: {} });
+    const api = await freshApi();
+    await assert.rejects(api.submitSite("about:blank"), /not_a_site/);
+    assert.equal(calls.length, 0);
+  });
+});

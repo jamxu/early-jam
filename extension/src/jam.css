@@ -1,5 +1,7 @@
 /* Shared by the warning page and the popup. Tokens follow jambrowser.com; system fonts only, so
    opening a warning never contacts a font host. */
+/* Component display rules (.btn and others) would otherwise override the hidden attribute. */
+[hidden] { display: none !important; }
 :root {
   --bg: #FFFFFF;
   --soft: #F5F7F6;
@@ -53,6 +55,9 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 v
 .warn-why { margin: 0; color: var(--muted); }
 .warn-why strong { color: var(--danger-text); font-weight: 600; }
 .warn-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; margin-top: .5rem; }
+.warn-links { margin: 0; display: flex; flex-wrap: wrap; gap: 1.25rem; font-size: .9rem; }
+.warn-links a, .status-link { color: var(--ink); text-underline-offset: 3px; }
+.status-link { font-size: .85rem; margin-top: .2rem; justify-self: start; }
 .warn-note { margin: 0; padding-top: 1.25rem; border-top: 1px solid var(--line); }
 
 /* Popup */
@@ -68,6 +73,13 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 v
 .status.is-danger { background: var(--danger-tint); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
 .status.is-danger .status-verdict { color: var(--danger-text); }
 .status.is-safe .status-verdict { color: var(--radar-text); }
+.status.is-caution { background: #FFF4E0; border-color: color-mix(in srgb, #B26A00 35%, transparent); }
+.status.is-caution .status-verdict { color: #8A4F00; }
+@media (prefers-color-scheme: dark) { .status.is-caution { background: #2B1D06; } .status.is-caution .status-verdict { color: #FFC266; } }
+.banner-opt { display: grid; gap: .4rem; padding-top: .85rem; border-top: 1px solid var(--line); }
+.banner-opt p { margin: 0; }
+.banner-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.btn-small { padding: .45rem .9rem; font-size: .85rem; flex: none; }
 .analyze { display: grid; gap: .5rem; }
 .analyze ul { margin: 0; padding-left: 1.1rem; }
 @media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn:active { transform: none; } }

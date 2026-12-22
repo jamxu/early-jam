@@ -1,7 +1,8 @@
 """每日搶先偵測：前一天的新註冊網域 → 名稱評分 → 查 Safe Browsing／ISP DNS／165 清單／首頁與同網域子頁面 HTML → 貼風險標籤。
 
 名稱分數過門檻只算候選；有網站證據（Safe Browsing、頁面規則、或名稱規則＋首頁可疑訊號）才標記。
-沒有證據的候選寫入 out/watch/candidates.csv，之後 14 天每日重抓，出現證據才標記（evidence 記 cand=列入日）。
+沒有證據的候選寫入 out/watch/candidates.csv，之後 5 天每日重抓，出現證據才標記（evidence 記 cand=列入日）。
+舊候選由新到舊分批重抓，超過 RUN_BUDGET 就留到隔天（CI 工作上限 3 小時）。
 
 必須在中華電信（HiNet）線路上執行、不開 VPN；ISP DNS 直接查 168.95.1.1，不看系統 DNS 設定（NAS runner 也能跑）。
 模型與 nrd_eval.py 相同（同一組訓練資料），門檻 4.20 ≈ 誤擋率 0.1%（見 out/nrd/summary.txt）。
@@ -9,6 +10,7 @@
 用法：
     SAFE_BROWSING_API_KEY=xxx python3 daily_watch.py                    # 處理昨天
     SAFE_BROWSING_API_KEY=xxx python3 daily_watch.py --date 2026-11-23  # 補跑指定日
+    WATCH_DATE=2026-11-23 SAFE_BROWSING_API_KEY=xxx python3 daily_watch.py  # 同上（CI 手動觸發設這個變數）
 """
 import argparse
 import csv
@@ -16,20 +18,21 @@ import http.client
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Mapping, Optional, Set, Tuple
 
 from gapcheck.dnscheck import block_page_ips, classify, require_isp_dns, with_retry
 from gapcheck.nrdeval import split_positives
 from gapcheck.nrdscore import Model, features, fit, score, split_name
 from gapcheck.campaign import group_count, promoted_note, seeds, siblings
 from gapcheck.ctfeed import ct_domains, merge
-from gapcheck.candidates import CANDIDATE_FIELDS, new_rows, pending as pending_candidates
+from gapcheck.candidates import CANDIDATE_FIELDS, batches_until, new_rows, newest_first, pending as pending_candidates
 from gapcheck.pagecheck import NO_PAGE, PageEvidence, decode, is_placeholder, same_site_links, site_evidence
 from gapcheck import watch_liveness
 from gapcheck.liveness import site_alive
@@ -48,7 +51,9 @@ CANDIDATES = Path("out/watch/candidates.csv")
 LIVENESS = Path("out/watch/liveness.csv")  # 標記在線檢查（gapcheck/watch_liveness.py）
 # tools/ct-watch.mjs 的每日 CSV；CI 由 NAS 唯讀掛載到 /ct（tools/daily-watch-ci.sh 設 CT_DIR）
 CT_DIR = Path(os.environ.get("CT_DIR", "out/ct"))
-CANDIDATE_DAYS = 14  # 候選列入後每日重抓幾天
+CANDIDATE_DAYS = 5  # 候選列入後每日重抓幾天；12/13 前轉標記的 75 筆有 70 筆在 5 天內
+RUN_BUDGET = 80 * 60  # 秒；超過就不再開始重抓下一批舊候選（當天新網域一定跑完）
+OLD_BATCH = 100  # 舊候選每批筆數；每批等最慢的網站，批太大會讓超時與閒置變長
 DAILY_LOG = Path("out/watch/daily.log")
 RECHECK_MAX_AGE = 60  # 標記後每天重查幾天
 RECHECK_WEEKLY_UNTIL = 180  # 之後每週重查到標記後幾天
@@ -56,7 +61,8 @@ THRESHOLD = 4.20
 MODEL = Path(__file__).resolve().parent.parent / "shared" / "nrd-model.json"  # export_model.py 匯出
 KNOWN_BLOCK_IPS = {"182.173.0.181"}  # out/sb.csv 中 ISP 停止解析的警示頁
 BLOCK_MIN_HOSTS = 5
-DNS_WORKERS = 4  # 每日只有數十～百來筆，低並行避免打爆 DoH
+DNS_WORKERS = 4  # 低並行避免打爆 DoH
+PAGE_WORKERS = 12  # 抓頁面另開；CT 接上後每天要抓數千筆，4 條會超過 CI 時間上限
 USER_AGENT = "gap-check/1.0"
 # LINE 內建瀏覽器（iPhone）：台灣詐騙連結多半從 LINE 進來，有些網站只對手機顯示真正內容
 MOBILE_UA = ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 "
@@ -143,7 +149,7 @@ def fetch_site(host: str, start: str = "") -> PageEvidence:
 
 def page_hits(hosts: List[str], dns: List[str]) -> List[PageEvidence]:
     live = [h for h, st in zip(hosts, dns) if st in ("live", "isp_differs")]
-    with ThreadPoolExecutor(max_workers=DNS_WORKERS) as pool:
+    with ThreadPoolExecutor(max_workers=PAGE_WORKERS) as pool:
         found = dict(zip(live, pool.map(fetch_site, live)))
     return [found.get(h, NO_PAGE) for h in hosts]
 
@@ -194,19 +200,30 @@ def build_rows(cands: List[Tuple[str, float]], stopped: Set[str], today: str,
 def run_day(domains: List[str], model: Model, stopped: Set[str],
             today: str) -> Tuple[List[Dict[str, str]], List[Dict[str, str]], int, str]:
     """回傳 (標記列, 新候選列, 候選轉標記筆數, 同批擴散摘要)。"""
+    deadline = time.monotonic() + RUN_BUDGET
     labeled, old_rows = labeled_domains(), read_csv(CANDIDATES)
     fresh = candidates(domains, model, labeled | {r["domain"] for r in old_rows})
     old = pending_candidates(old_rows, labeled, today, CANDIDATE_DAYS)
-    todo = fresh + [(d, s) for d, (_, s) in sorted(old.items())]
-    results = build_rows(todo, stopped, today, {d: f for d, (f, _) in old.items()}) if todo else []
-    unlabeled = [c for c, r in zip(fresh, results) if r is None]
-    rows = [r for r in results if r]
-    promoted = sum(r is not None for r in results[len(fresh):])
+    fresh_results = build_rows(fresh, stopped, today, {}) if fresh else []
+    old_results, old_note = recheck_old(newest_first(old), stopped, today, {d: f for d, (f, _) in old.items()}, deadline)
+    unlabeled = [c for c, r in zip(fresh, fresh_results) if r is None]
+    rows = [r for r in fresh_results + old_results if r]
     seen = labeled | {r["domain"] for r in old_rows} | {d for d, _ in fresh}
-    seed_list = seeds(r for r in results[:len(fresh)] if r)
+    seed_list = seeds(r for r in fresh_results if r)
     spread_rows, spread_cands, note = spread(domains, seed_list, seen, model, stopped, today)
-    return (rows + spread_rows, new_rows(unlabeled, today) + spread_cands, promoted,
-            f"{note}；{promoted_note(old_rows, rows, today)}")
+    return (rows + spread_rows, new_rows(unlabeled, today) + spread_cands, sum(r is not None for r in old_results),
+            f"{note}；{promoted_note(old_rows, rows, today)}{old_note}")
+
+
+def recheck_old(todo: List[Tuple[str, float]], stopped: Set[str], today: str, since: Dict[str, str],
+                deadline: float) -> Tuple[List[Optional[Dict[str, str]]], str]:
+    """舊候選分批重抓到 deadline；回傳 (結果, 有剩下時的摘要)。沒抓到的不改 candidates.csv，隔天再抓。
+    結果只涵蓋 todo 的前段（與 todo 對齊到結果長度為止）。"""
+    results: List[Optional[Dict[str, str]]] = []
+    for batch in batches_until(todo, OLD_BATCH, time.monotonic, deadline):
+        results += build_rows(batch, stopped, today, since)
+    left = len(todo) - len(results)
+    return results, f"；舊候選重抓 {len(results)}／{len(todo)} 筆（超過時間上限，其餘 {left} 筆留到隔天）" if left else ""
 
 
 def spread(domains: List[str], seed_list: List[str], seen: Set[str], model: Model, stopped: Set[str],
@@ -317,9 +334,24 @@ def summary(day: str, total: int, rows: List[Dict[str, str]], new_cands: int, pr
             f"新候選 {new_cands} 筆，候選轉標記 {promoted} 筆")
 
 
+def default_day(env: Mapping[str, str], today: date) -> str:
+    """WATCH_DATE（CI 手動補跑用）有值就用它，否則昨天；格式錯或不早於今天就停下，不寫入。"""
+    given = env.get("WATCH_DATE", "").strip()
+    if not given:
+        return (today - timedelta(days=1)).isoformat()
+    try:
+        ok = date.fromisoformat(given) < today
+    except ValueError:
+        ok = False
+    if not ok:
+        sys.exit(f"WATCH_DATE={given!r} 不是今天以前的 YYYY-MM-DD，未寫入")
+    return given
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--date", default=(date.today() - timedelta(days=1)).isoformat(), help="YYYY-MM-DD，預設昨天")
+    ap.add_argument("--date", default=default_day(os.environ, date.today()),
+                    help="YYYY-MM-DD，預設昨天；CI 補跑時由環境變數 WATCH_DATE 指定")
     day = ap.parse_args().date
     try:
         require_isp_dns()

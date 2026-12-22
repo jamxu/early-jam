@@ -1,18 +1,22 @@
-// Popup: the current page's status from the same local check as navigation, plus an opt-in
-// automatic analysis. Only the analysis sends the full address, and only after the button is pressed.
+// Popup: the current page's status from the same local check as navigation, plus a button that sends the
+// site (host name only) to Jam for an automatic check and human review. Nothing is sent until it is pressed.
+// Also the switch for the suspicious-site banner, which asks for optional site access (a click is required).
 
 import { hostOf } from "./allow.js";
-import { analyze, BLOOM_URL, lookup } from "./api.js";
+import { BLOOM_SOURCE, lookup, submitSite } from "./api.js";
 import { checkUrl } from "./decide.js";
 import { loadBloom } from "./feed.js";
-import { LABEL_TEXT, REASON_TEXT, sourceText } from "./shared/text.js";
+import { resultUrl, SITE_ORIGINS } from "./respond.js";
+import { labelText, localize, reasonText, sourcesText, t } from "./i18n.js";
 
 const $ = (id) => document.getElementById(id);
 
 const STATUS = {
-  warn: (r) => ["is-danger", `${LABEL_TEXT[r.match.label]}: on known scam lists`, `Listed by ${sourceText(r.match.sources ?? [])}.`],
-  safe: () => ["is-safe", "Not on Jam's list", "That is not a safety verdict: new scams appear every day."],
-  skip: () => ["", "Not a web page", "Jam checks http and https pages."],
+  warn: (r) => (r.match.label === "SUSPICIOUS"
+    ? ["is-caution", t("popupSuspiciousVerdict", labelText("SUSPICIOUS")), t("popupSuspiciousDetail")]
+    : ["is-danger", t("popupListedVerdict", labelText(r.match.label)), t("listedBy", sourcesText(r.match.sources ?? []))]),
+  safe: () => ["is-safe", t("popupSafeVerdict"), t("popupSafeDetail")],
+  skip: () => ["", t("popupSkipVerdict"), t("popupSkipDetail")],
 };
 
 function show([tone, verdict, detail], host = "") {
@@ -23,40 +27,73 @@ function show([tone, verdict, detail], host = "") {
 }
 
 function showAnalysis(result) {
-  const reasons = (result.reasons ?? []).map((r) => Object.assign(document.createElement("li"), { textContent: REASON_TEXT[r] ?? r }));
+  const reasons = (result.reasons ?? []).map((r) => Object.assign(document.createElement("li"), { textContent: reasonText(r) }));
   const title = Object.assign(document.createElement("p"), { className: "status-verdict",
-    textContent: `${LABEL_TEXT[result.label] ?? result.label} (automatic check, pending review)` });
+    textContent: t("popupSent", labelText(result.label)) });
   const list = reasons.length ? Object.assign(document.createElement("ul"), {}) : document.createElement("p");
-  if (reasons.length) list.append(...reasons); else list.textContent = "No warning signs found automatically.";
+  if (reasons.length) list.append(...reasons); else list.textContent = t("popupNoSigns");
   $("analyze-result").replaceChildren(title, list);
+}
+
+const SEND_ERRORS = {
+  daily_limit: "sendErrorDailyLimit", platform_account: "sendErrorPlatform",
+  not_a_site: "sendErrorNotSite", invalid_target: "sendErrorInvalid",
+};
+
+/** A warned site links to its result page: the reasons, and how to appeal a mistake. */
+function showResultLink(href) {
+  $("see-why").href = href;
+  $("see-why").hidden = !href;
 }
 
 async function runAnalysis(url) {
   const button = $("analyze-btn");
   button.disabled = true;
-  button.textContent = "Analyzing…";
+  button.textContent = t("popupSending");
   try {
-    showAnalysis(await analyze(url));
+    showAnalysis(await submitSite(url));
     button.hidden = true;
   } catch (e) {
-    $("analyze-result").textContent = e.message === "daily_limit"
-      ? "You've reached today's limit for automatic checks." : "The check service can't be reached right now.";
+    $("analyze-result").textContent = t(SEND_ERRORS[e.message.split(":")[0]] ?? "sendErrorOffline");
     button.disabled = false;
-    button.textContent = "Analyze this site";
+    button.textContent = t("popupSendButton");
   }
 }
 
+const BANNER_COPY = {
+  true: ["bannerSwitchOn", "bannerTurnOff"],
+  false: ["bannerSwitchOff", "bannerTurnOn"],
+};
+
+async function showBannerSwitch() {
+  const on = await chrome.permissions.contains({ origins: SITE_ORIGINS });
+  [$("banner-state").textContent, $("banner-btn").textContent] = BANNER_COPY[on].map((key) => t(key));
+  return on;
+}
+
+/** permissions.request must run straight from the click, so nothing is awaited before it. */
+function wireBannerSwitch(initial) {
+  let isOn = initial;
+  $("banner-btn").addEventListener("click", () => {
+    const change = isOn ? chrome.permissions.remove({ origins: SITE_ORIGINS }) : chrome.permissions.request({ origins: SITE_ORIGINS });
+    change.catch(() => false).then(showBannerSwitch).then((on) => { isOn = on; });
+  });
+}
+
 async function main() {
+  wireBannerSwitch(await showBannerSwitch());
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const url = tab?.url ?? "";
   try {
-    const result = await checkUrl(url, { bloom: await loadBloom(BLOOM_URL), lookup });
+    const result = await checkUrl(url, { bloom: await loadBloom(BLOOM_SOURCE), lookup });
     show(STATUS[result.verdict](result), hostOf(url));
     $("analyze").hidden = result.verdict !== "safe";
+    showResultLink(result.verdict === "warn" ? resultUrl(hostOf(url)) : "");
   } catch {
-    show(["", "Can't check right now", "Jam's list could not be downloaded. Pages open unchecked until it is."], hostOf(url));
+    show(["", t("popupErrorVerdict"), t("popupErrorDetail")], hostOf(url));
   }
   $("analyze-btn").addEventListener("click", () => runAnalysis(url));
 }
 
+localize(document);
 main();
