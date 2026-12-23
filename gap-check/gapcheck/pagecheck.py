@@ -16,6 +16,7 @@ class PageEvidence(NamedTuple):
     signals: List[str]  # 可疑訊號類別（見 page_signals）；名稱規則需要至少一個才標記
     hit_url: str = ""  # 頁面規則命中在子頁面時的網址；命中首頁時為空
     ua: str = ""  # "mobile"：證據來自手機 UA 抓到的版本（預設 UA 沒看到）
+    signal_words: Tuple[str, ...] = ()  # 可疑訊號命中的詞與頁面路徑（"彩票@/game"），審核時看是哪個詞觸發
 
 
 NO_PAGE = PageEvidence(None, False, [])  # 沒連上或沒抓到首頁
@@ -63,6 +64,7 @@ ASSET_EXT = (".css", ".js", ".json", ".xml", ".png", ".jpg", ".jpeg", ".gif", ".
 BLOB = re.compile(r"[A-Za-z0-9+/=]{40,}")  # base64 等編碼字串，避免 porn 之類短字誤中
 APK_SPLIT = re.compile(r"[\"'\s<>()]+")  # 先切開再比對副檔名，避免長字串回溯
 APK = re.compile(r"\.apk(?:[?#]|$)", re.I)  # 台灣詐騙常誘導安裝假投資、假物流、假警政 App
+WORD_PATH_MAX = 40  # 證據裡每個命中詞附的頁面路徑長度上限
 MIN_CONTENT_CHARS = 20  # 可見文字少於此數（去空白後）視為空白頁；只靠 JavaScript 產生內容的首頁也算
 # script、style、noscript 區塊（含內容）不算頁面文字；沒有結尾的區塊保留原樣
 BLOCK_OPEN = re.compile(r"<(script|style|noscript)\b", re.I)
@@ -163,7 +165,14 @@ def site_evidence(home: str, subpages: Sequence[Tuple[str, Optional[str]]], host
     hits = ((u, phish if not u and phish else page_type(h, SUBPAGE_SHOP_MIN if u else SHOP_MIN)) for u, h in pages)
     hit_url, hit = next(((u, t) for u, t in hits if t), ("", None))
     signals = sorted({sig for _, h in pages for sig in page_signals(h)})
-    return PageEvidence(hit, True, signals, hit_url)
+    words = tuple(dict.fromkeys(f"{w}@{_word_path(u)}" for u, h in pages for w in signal_words(h)))
+    return PageEvidence(hit, True, signals, hit_url, signal_words=words)
+
+
+def _word_path(url: str) -> str:
+    """證據裡的頁面路徑：首頁為 /；去掉會打斷證據格式的 ; | 與空白，最多 WORD_PATH_MAX 字。"""
+    path = urlsplit(url).path if url else "/"
+    return re.sub(r"[;|\s]", "", path or "/")[:WORD_PATH_MAX]
 
 
 def _bare(host: str) -> str:
@@ -197,6 +206,13 @@ def page_signals(html: str) -> List[str]:
     found |= {"apk"} if has_apk_link(html) else set()
     found |= {"cloaked"} if is_cloaked(html) else set()
     return sorted(found | {k for k, words in SIGNAL_TERMS.items() if _found(words, text)})
+
+
+def signal_words(html: str) -> List[str]:
+    """page_signals 博弈、色情與 SIGNAL_TERMS 各類命中的詞，依詞表順序。"""
+    text = _compact(html)
+    lists = (PAGE_GAMBLING, *SIGNAL_TERMS.values(), PAGE_ADULT)
+    return list(dict.fromkeys(w for words in lists for w in words if w in text))
 
 
 def has_apk_link(html: str) -> bool:

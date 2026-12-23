@@ -142,12 +142,12 @@ class TestPlaceholder(unittest.TestCase):
 
 class TestPageEvidence(unittest.TestCase):
     def test_placeholder_never_counts_even_with_matching_words(self):
-        self.assertEqual(page_evidence("<h1>This domain is for sale</h1><p>casino baccarat ads</p>"), (None, False, [], "", ""))
+        self.assertEqual(page_evidence("<h1>This domain is for sale</h1><p>casino baccarat ads</p>"), (None, False, [], "", "", ()))
 
     def test_real_page_with_and_without_hit(self):
-        self.assertEqual(page_evidence(REAL_PAGE), (None, True, [], "", ""))
+        self.assertEqual(page_evidence(REAL_PAGE), (None, True, [], "", "", ()))
         shop = REAL_PAGE + "<p>全館貨到付款 立即購買</p>"
-        self.assertEqual(page_evidence(shop), (("shop_scam", ["cod", "order"]), True, [], "", ""))
+        self.assertEqual(page_evidence(shop), (("shop_scam", ["cod", "order"]), True, [], "", "", ()))
 
     def test_placeholder_has_no_signals(self):
         self.assertEqual(page_evidence("<h1>This domain is for sale</h1><p>貨到付款 casino</p>").signals, [])
@@ -294,7 +294,7 @@ class TestSiteEvidence(unittest.TestCase):
     def test_subpage_hit_counts_and_records_url(self):
         shop = "<p>全館貨到付款 立即購買 限時搶購 今天下單明天到貨</p>"
         got = site_evidence(REAL_PAGE, [("http://a.top/about", REAL_PAGE), ("http://a.top/buy", shop)])
-        self.assertEqual(got, (("shop_scam", ["cod", "order", "urgency"]), True, [], "http://a.top/buy", ""))
+        self.assertEqual(got, (("shop_scam", ["cod", "order", "urgency"]), True, [], "http://a.top/buy", "", ()))
 
     def test_subpages_need_more_shop_signals(self):
         guide = "<h2>購物須知</h2><p>全館支援貨到付款，有問題隨時加LINE客服詢問，我們會盡快回覆您。</p>"
@@ -313,11 +313,25 @@ class TestSiteEvidence(unittest.TestCase):
         got = site_evidence(REAL_PAGE, [("http://a.top/x", "<p>台灣復刻錶官方店——專注於頂級1:1復刻名錶</p>"),
                                         ("http://a.top/y", "<h1>404 Not Found</h1><p>貨到付款 casino 百家樂 bonus</p>"),
                                         ("http://a.top/z", None)])
-        self.assertEqual(got, (None, True, ["counterfeit"], "", ""))
+        self.assertEqual(got, (None, True, ["counterfeit"], "", "", ("復刻@/x",)))
 
     def test_placeholder_homepage_ignores_subpages(self):
         got = site_evidence("<h1>This domain is for sale</h1>", [("http://a.top/x", "<p>線上娛樂城 真人百家樂 歡迎光臨本站</p>")])
-        self.assertEqual(got, (None, False, [], "", ""))
+        self.assertEqual(got, (None, False, [], "", "", ()))
+
+    def test_records_which_signal_words_hit_on_which_page(self):
+        home = REAL_PAGE + "<p>Ad: casino bonus</p>"
+        got = site_evidence(home, [("http://a.top/game?id=1", "<p>澳門彩票 QQ撲克 歡迎光臨本站遊玩，每日更新開獎結果與玩法說明</p>"),
+                                   ("http://a.top/live", "<p>直播聚合 一起看 歡迎光臨本站觀賞，每日更新熱門頻道與節目表</p>")])
+        self.assertEqual(got.signals, ["adult", "gambling"])
+        self.assertEqual(got.signal_words, ("casino@/", "彩票@/game", "撲克@/game", "直播聚合@/live"))
+
+    def test_signal_word_paths_cannot_break_the_evidence_format(self):
+        got = site_evidence(REAL_PAGE, [("http://a.top/a;b|c=d/" + "x" * 80, "<p>澳門彩票 歡迎光臨本站遊玩，每日更新開獎結果與玩法說明</p>")])
+        (word,) = got.signal_words
+        self.assertTrue(word.startswith("彩票@/abc=d/"), word)
+        self.assertLessEqual(len(word.split("@", 1)[1]), 40)
+        self.assertNotRegex(word, r"[;| ]")
 
 
 class TestSharedPlaceholders(unittest.TestCase):
