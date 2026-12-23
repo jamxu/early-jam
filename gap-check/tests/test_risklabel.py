@@ -110,6 +110,14 @@ class TestPublicAndRow(unittest.TestCase):
         self.assertEqual(row["risk_type"], "false_ad")
         self.assertIn("page=根治|無副作用", row["evidence"])
 
+    def test_make_row_records_signal_words(self):
+        row = make_row("a-taiwan.top", 5.0, {"tw_token"}, set(), "live", False, "2026-12-23",
+                       signals=["gambling"], signal_words=("casino@/", "彩票@/game"))
+        self.assertEqual((row["risk_type"], row["source"]), ("fraud", "nrdscore"))
+        self.assertIn("signals=gambling; words=casino@/|彩票@/game;", row["evidence"])
+        self.assertNotIn("words=", make_row("a-taiwan.top", 5.0, {"tw_token"}, set(), "live", False,
+                                            "2026-12-23", signals=["gambling"])["evidence"])
+
     def test_make_row_records_subpage_url(self):
         row = make_row("a.top", 5.0, set(), set(), "live", False, "2026-11-24", ("shop_scam", ["cod", "order"]),
                        hit_url="http://a.top/buy")

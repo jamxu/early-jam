@@ -193,7 +193,7 @@ def build_rows(cands: List[Tuple[str, float]], stopped: Set[str], today: str,
     threats, dns = sb_threats(hosts), dns_status(hosts)
     pages = page_hits(hosts, dns)
     return [make_row(d, s, features(d), threats.get(d, set()), st, d in stopped, today, pg.hit,
-                     pg.signals, since.get(d, ""), pg.hit_url, pg.ua)
+                     pg.signals, since.get(d, ""), pg.hit_url, pg.ua, pg.signal_words)
             for (d, s), st, pg in zip(cands, dns, pages)]
 
 

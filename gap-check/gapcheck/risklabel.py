@@ -89,13 +89,15 @@ def is_public(threats: AbstractSet[str], dns: str, in_stopped: bool) -> bool:
 
 
 def _evidence(domain: str, score: float, feats, threats, dns: str, in_stopped: bool,
-              page: Optional[PageHit], signals: Sequence[str], cand_since: str, hit_url: str, ua: str) -> str:
+              page: Optional[PageHit], signals: Sequence[str], cand_since: str, hit_url: str, ua: str,
+              words: Sequence[str] = ()) -> str:
     brand = impersonates(domain)
     parts = [f"score={score:.2f}"] + ([f"cand={cand_since}"] if cand_since else [])
     parts += [f"brand={brand[0]}"] if brand else []
     parts += ["page=" + "|".join(page[1])] if page else []
     parts += [f"page_url={hit_url}"] if page and hit_url else []
     parts += ["signals=" + "|".join(signals)] if signals else []
+    parts += ["words=" + "|".join(words)] if words else []
     parts += [f"ua={ua}"] if ua else []
     parts += ["feats=" + "|".join(sorted(feats)), "sb=" + ("|".join(sorted(threats)) or "none"),
               f"dns={dns}", f"stopped={'yes' if in_stopped else 'no'}"]
@@ -105,15 +107,16 @@ def _evidence(domain: str, score: float, feats, threats, dns: str, in_stopped: b
 def make_row(domain: str, score: float, feats: AbstractSet[str], threats: AbstractSet[str],
              dns: str, in_stopped: bool, detected_at: str, page: Optional[PageHit] = None,
              signals: Sequence[str] = (), cand_since: str = "", hit_url: str = "",
-             ua: str = "") -> Optional[Dict[str, str]]:
+             ua: str = "", signal_words: Sequence[str] = ()) -> Optional[Dict[str, str]]:
     """沒有網站證據回傳 None；cand_since 是先列為候選、之後才出現證據的日期；hit_url 是命中的子頁面；
-    ua 是證據來自的非預設 UA（"mobile"）。"""
+    ua 是證據來自的非預設 UA（"mobile"）；signal_words 是可疑訊號命中的詞與頁面（只記錄，不影響判定）。"""
     found = label(domain, feats, threats, page, signals)
     if not found:
         return None
     risk, source, conf = found
     brand = None if risk in NO_IMPERSONATION else impersonates(domain)
     values: List[str] = [domain, risk, brand[1] if brand else "", source, conf,
-                         _evidence(domain, score, feats, threats, dns, in_stopped, page, signals, cand_since, hit_url, ua), detected_at,
+                         _evidence(domain, score, feats, threats, dns, in_stopped, page, signals, cand_since, hit_url, ua,
+                                   signal_words), detected_at,
                          str(is_public(threats, dns, in_stopped)).lower(), "", ""]
     return dict(zip(LABEL_FIELDS, values))
