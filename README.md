@@ -20,6 +20,8 @@ ISP blocking only protects people who use the ISP's DNS resolver. People on publ
 
 Live measurements: https://jambrowser.com/progress
 
+Install the extension: [Scam Jammer on the Chrome Web Store](https://chromewebstore.google.com/detail/scam-jammer/pjmopglnogfkaognpdchpljpbjaebcoj) (beta; also works in Edge).
+
 ## What's here
 
 | Path | What it is |
