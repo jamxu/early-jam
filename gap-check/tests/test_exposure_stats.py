@@ -65,7 +65,7 @@ class RenderTest(unittest.TestCase):
         self.assertIn('<span class="pill run">Collecting</span>', row)
         self.assertIn("<td>Tracked, not part of the Phase 0 decision</td>", row)
         self.assertIn("4 links sampled 2026-12-08 to 2026-12-15", row)
-        self.assertIn("Safe Browsing 1, Taiwan ISP DNS 1, Jam 2", row)
+        self.assertIn("Safe Browsing 1, Taiwan ISP DNS 1, JamBrowser 2", row)
         self.assertIn("Not yet checked by a person", row)
         self.assertIn('"later" counts cover only the days rechecked so far', row)
         self.assertNotIn("%", row)

@@ -21,7 +21,7 @@ function describe() {
   const sources = (params.get("s") ?? "").split(",").filter(Boolean);
   const why = sources.length ? t("warnWhyListedBy", t(copy.why), t("listedBy", sourcesText(sources))) : t(copy.why);
   const title = t(copy.title);
-  document.title = `${title} · Jam`;
+  document.title = `${title} · JamBrowser`;
   document.getElementById("warn-title").textContent = title;
   document.getElementById("host").textContent = hostOf(target) || t("warnUnknownSite");
   document.getElementById("why").append(Object.assign(document.createElement("strong"), { textContent: label }), why);

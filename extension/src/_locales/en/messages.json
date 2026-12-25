@@ -15,10 +15,10 @@
     "message": "Checking…"
   },
   "popupSendButton": {
-    "message": "Send this site to Jam"
+    "message": "Send this site to JamBrowser"
   },
   "popupSendNote": {
-    "message": "Looks like a scam? Sending it lets Jam warn the next person. Only the site name (like shop.example.com) is sent, never the full address. Jam checks it automatically, then a person reviews it."
+    "message": "Looks like a scam? Sending it lets JamBrowser warn the next person. Only the site name (like shop.example.com) is sent, never the full address. JamBrowser checks it automatically, then a person reviews it."
   },
   "popupSending": {
     "message": "Sending…"
@@ -35,7 +35,7 @@
     "message": "No warning signs found automatically."
   },
   "popupSuspiciousVerdict": {
-    "message": "$LABEL$: flagged by Jam's automatic checks",
+    "message": "$LABEL$: flagged by JamBrowser's automatic checks",
     "placeholders": {
       "label": {
         "content": "$1"
@@ -43,7 +43,23 @@
     }
   },
   "popupSuspiciousDetail": {
-    "message": "Not confirmed by a person yet, so Jam does not block the page."
+    "message": "Not confirmed by a person yet, so JamBrowser does not block the page."
+  },
+  "popupReportedVerdict": {
+    "message": "$LABEL$: reported by the public, not yet decided",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupReportedDetail": {
+    "message": "Reported in: $SOURCES$. Not decided yet, so JamBrowser does not block the page.",
+    "placeholders": {
+      "sources": {
+        "content": "$1"
+      }
+    }
   },
   "popupListedVerdict": {
     "message": "$LABEL$: on known scam lists",
@@ -62,7 +78,7 @@
     }
   },
   "popupSafeVerdict": {
-    "message": "Not on Jam's list"
+    "message": "Not on JamBrowser's list"
   },
   "popupSafeDetail": {
     "message": "That is not a safety verdict: new scams appear every day."
@@ -71,46 +87,34 @@
     "message": "Not a web page"
   },
   "popupSkipDetail": {
-    "message": "Jam checks http and https pages."
+    "message": "JamBrowser checks http and https pages."
   },
   "popupErrorVerdict": {
     "message": "Can't check right now"
   },
   "popupErrorDetail": {
-    "message": "Jam's list could not be downloaded. Pages open unchecked until it is."
+    "message": "JamBrowser's list could not be downloaded. Pages open unchecked until it is."
   },
   "sendErrorDailyLimit": {
     "message": "You've reached today's limit for sending sites."
   },
   "sendErrorPlatform": {
-    "message": "This is an account on a social or messaging platform. Sending the site would report the whole platform, so Jam doesn't send it."
+    "message": "This is an account on a social or messaging platform. Sending the site would report the whole platform, so JamBrowser doesn't send it."
   },
   "sendErrorNotSite": {
     "message": "Only web sites can be sent."
   },
   "sendErrorInvalid": {
-    "message": "Jam can't take this address (for example, a bare IP address)."
+    "message": "JamBrowser can't take this address (for example, a bare IP address)."
   },
   "sendErrorOffline": {
-    "message": "Jam can't be reached right now. Try again later."
+    "message": "JamBrowser can't be reached right now. Try again later."
   },
   "bannerSwitchTitle": {
     "message": "Banner on suspicious sites"
   },
-  "bannerSwitchOn": {
-    "message": "Banner on suspicious sites: on"
-  },
-  "bannerSwitchOff": {
-    "message": "Banner on suspicious sites: off"
-  },
-  "bannerTurnOn": {
-    "message": "Turn on"
-  },
-  "bannerTurnOff": {
-    "message": "Turn off"
-  },
   "bannerSwitchNote": {
-    "message": "Adds a bar to the top of pages that only Jam's automatic checks flag, instead of a warning page. Turning it on asks to change sites; Jam still reads nothing from pages and sends nothing."
+    "message": "Adds a bar to the top of suspicious pages no person has confirmed yet, instead of a warning page. Turning it on asks to change sites; JamBrowser still reads nothing from pages and sends nothing."
   },
   "warnListedTitle": {
     "message": "This site is on a scam list"
@@ -122,7 +126,7 @@
     "message": ": it appears on known scam lists."
   },
   "warnSuspiciousWhy": {
-    "message": ": Jam's automatic checks found signs of a scam."
+    "message": ": JamBrowser's automatic checks found signs of a scam."
   },
   "warnWhyListedBy": {
     "message": "$WHY$ $LISTED$",
@@ -145,13 +149,21 @@
     "message": "Open it anyway"
   },
   "warnNote": {
-    "message": "Jam checked this site on your device and sent only a short hash prefix, never the address. “Open it anyway” lasts until you close the browser."
+    "message": "JamBrowser checked this site on your device and sent only a short hash prefix, never the address. “Open it anyway” lasts until you close the browser."
   },
   "bannerTitle": {
-    "message": "Jam: this site looks suspicious"
+    "message": "JamBrowser: this site looks suspicious"
   },
   "bannerBody": {
-    "message": "Jam's automatic checks found signs of a scam here. A person has not confirmed it yet, so the page stays open: be careful before you sign in, pay or add a contact."
+    "message": "JamBrowser's automatic checks found signs of a scam here. A person has not confirmed it yet, so the page stays open: be careful before you sign in, pay or add a contact."
+  },
+  "bannerReportedBody": {
+    "message": "People have reported this site ($SOURCES$), but it has not been decided yet, so the page stays open: be careful before you sign in, pay or add a contact.",
+    "placeholders": {
+      "sources": {
+        "content": "$1"
+      }
+    }
   },
   "bannerSeeWhy": {
     "message": "See why"
@@ -163,34 +175,34 @@
     "message": "Got it"
   },
   "guardPasswordTitle": {
-    "message": "Jam: Type a password on this site?"
+    "message": "JamBrowser: Type a password on this site?"
   },
   "guardPasswordBody": {
-    "message": "Jam's automatic checks flagged this site. Scam sites copy real sign-in pages to take passwords. Continue only if you are sure this is the real site."
+    "message": "JamBrowser marked this site as suspicious. Scam sites copy real sign-in pages to take passwords. Continue only if you are sure this is the real site."
   },
   "guardCardTitle": {
-    "message": "Jam: Enter card details on this site?"
+    "message": "JamBrowser: Enter card details on this site?"
   },
   "guardCardBody": {
-    "message": "Jam's automatic checks flagged this site. Scam shops take card numbers and never deliver. Continue only if you trust this shop."
+    "message": "JamBrowser marked this site as suspicious. Scam shops take card numbers and never deliver. Continue only if you trust this shop."
   },
   "guardSubmitTitle": {
-    "message": "Jam: Send this form?"
+    "message": "JamBrowser: Send this form?"
   },
   "guardSubmitBody": {
-    "message": "Jam's automatic checks flagged this site. What you send here may go to scammers. Continue only if you trust this site."
+    "message": "JamBrowser marked this site as suspicious. What you send here may go to scammers. Continue only if you trust this site."
   },
   "guardLineTitle": {
-    "message": "Jam: Add a LINE contact from this site?"
+    "message": "JamBrowser: Add a LINE contact from this site?"
   },
   "guardLineBody": {
     "message": "Investment and shopping scams often move people to LINE and then ask for money. Continue only if you know who you are adding."
   },
   "guardWalletTitle": {
-    "message": "Jam: You copied a crypto wallet address"
+    "message": "JamBrowser: You copied a crypto wallet address"
   },
   "guardWalletBody": {
-    "message": "Jam's automatic checks flagged this site. Scam sites ask for transfers to addresses like this, and a transfer cannot be undone. Do not send money unless you know who receives it."
+    "message": "JamBrowser marked this site as suspicious. Scam sites ask for transfers to addresses like this, and a transfer cannot be undone. Do not send money unless you know who receives it."
   },
   "guardGoBack": {
     "message": "Go back"
@@ -256,10 +268,10 @@
     "message": "Taiwan 165 investment scam reports (NPA)"
   },
   "source_jam_review": {
-    "message": "Jam review"
+    "message": "JamBrowser review"
   },
   "source_jam_auto": {
-    "message": "Jam automatic check"
+    "message": "JamBrowser automatic check"
   },
   "source_jam_linked": {
     "message": "Shown on a listed risky site"
@@ -269,5 +281,17 @@
   },
   "source_hkma_fraud": {
     "message": "HKMA fraudulent bank websites"
+  },
+  "popupKicker": {
+    "message": "This site"
+  },
+  "popupProtection": {
+    "message": "Protection"
+  },
+  "popupSite": {
+    "message": "jambrowser.com"
+  },
+  "popupPrivacy": {
+    "message": "Privacy"
   }
 }

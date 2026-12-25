@@ -57,7 +57,27 @@ describe("message files", () => {
   test("the first public release is tagged Beta / 測試版 in both languages (2026-12-22)", async () => {
     assert.equal(EN.popupTag.message, "Beta");
     assert.equal(ZH.popupTag.message, "測試版");
-    assert.match(await read("popup.html"), /data-i18n="popupTag">Beta</);
+  });
+
+  // 2026-12-25: the header carries the store name, the tag moves to the footer with the version.
+  test("the popup header shows the store name by JamBrowser, and the footer the tag with the version", async () => {
+    const html = await read("popup.html");
+    const head = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
+    assert.match(head, /data-i18n="extName"/);
+    assert.match(head, /by JamBrowser/);
+    assert.doesNotMatch(head, /popupTag/);
+    const foot = html.slice(html.indexOf("<footer"), html.indexOf("</footer>"));
+    assert.match(foot, /id="version"/);
+    assert.match(await read("popup.js"), /t\("popupTag"\)\} \$\{chrome\.runtime\.getManifest\(\)\.version\}/);
+  });
+
+  test("the interface names the service JamBrowser, as the website does, never a bare Jam", async () => {
+    const bare = /\bJam\b(?!Browser)/;
+    for (const [name, table] of [["en", EN], ["zh_TW", ZH]]) {
+      const found = Object.keys(table).filter((k) => bare.test(table[k].message));
+      assert.deepEqual(found, [], name);
+    }
+    for (const page of ["popup.html", "warning.html"]) assert.doesNotMatch(await read(page), />[^<]*\bJam\b(?!Browser)[^<]*</, page);
   });
 
   test("English risk labels and reasons are the site's wording", () => {

@@ -2,7 +2,7 @@ import { describe, test } from "node:test";
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 
-import { checkUrl, isWarning } from "../extension/src/decide.js";
+import { checkUrl, isReportOnly, isWarning } from "../extension/src/decide.js";
 import { manifest } from "../extension/build.mjs";
 import { BLOOM_SOURCE } from "../extension/src/api.js";
 import { JAM_KEY } from "../extension/src/key.js";
@@ -55,12 +55,40 @@ describe("extension checkUrl", () => {
     assert.equal(result.verdict, "safe");
   });
 
+  // www.novax-exchange.com (2026-12-25): the www entry was SUSPICIOUS from 165 reports, the parent DANGEROUS
+  // from the 165 stop list, and the banner showed because the first match won.
+  test("takes the most severe entry when the host and its parent are both listed", async () => {
+    const parent = await sha256Hex(`domain:${LISTED_HOST}`);
+    const www = await sha256Hex(`domain:www.${LISTED_HOST}`);
+    const bloom = buildBloom([parent, www]);
+    const entry = (key_hash, label, risk_score) => ({ key_hash, label, risk_score, status: "ACTIVE", sources: [] });
+    const lookup = async () => [entry(www, "SUSPICIOUS", 50), entry(parent, "DANGEROUS", 75)];
+    const result = await checkUrl(`https://www.${LISTED_HOST}/`, { bloom, lookup });
+    assert.equal(result.match.label, "DANGEROUS");
+    const reversed = async () => (await lookup()).reverse();
+    assert.equal((await checkUrl(`https://www.${LISTED_HOST}/`, { bloom, lookup: reversed })).match.label, "DANGEROUS");
+  });
+
   test("skips non-web pages", async () => {
     const { deps, calls } = await setup();
     for (const url of ["chrome://extensions", "about:blank", "file:///tmp/x.html"]) {
       assert.equal((await checkUrl(url, deps)).verdict, "skip", url);
     }
     assert.equal(calls.length, 0);
+  });
+});
+
+describe("extension isReportOnly", () => {
+  // okxroyal.com (2026-12-25): SUSPICIOUS only because of unadjudicated 165 reports, not Jam's own checks.
+  test("is true when every source is an outside list, false once a Jam source is among them", () => {
+    assert.equal(isReportOnly({ sources: ["tw165-invest"] }), true);
+    assert.equal(isReportOnly({ sources: ["tw165-invest", "jam-auto"] }), false);
+    assert.equal(isReportOnly({ sources: ["jam-linked"] }), false);
+  });
+
+  test("keeps Jam's own wording when sources are missing", () => {
+    assert.equal(isReportOnly({ sources: [] }), false);
+    assert.equal(isReportOnly({}), false);
   });
 });
 
@@ -113,5 +141,27 @@ describe("extension styles", () => {
     // .btn sets display: inline-flex, which beat [hidden]: the popup's send button stayed on "Sending…".
     const css = await readFile(new URL("../extension/src/jam.css", import.meta.url), "utf8");
     assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important;?\s*\}/);
+  });
+});
+
+describe("extension icons", () => {
+  const SIZES = [16, 32, 48, 128];
+  const pngSize = (buf) => [buf.readUInt32BE(16), buf.readUInt32BE(20)];
+
+  test("both manifests point the extension and its toolbar button at 16/32/48/128 icons", () => {
+    const want = Object.fromEntries(SIZES.map((n) => [String(n), `icons/icon-${n}.png`]));
+    for (const browser of ["chrome", "firefox"]) {
+      const m = manifest(browser, "https://api.example/functions/v1");
+      assert.deepEqual(m.icons, want, browser);
+      assert.deepEqual(m.action.default_icon, want, browser);
+    }
+  });
+
+  test("each icon is a PNG of its stated size in extension/src, so the build copies it", async () => {
+    for (const n of SIZES) {
+      const buf = await readFile(new URL(`../extension/src/icons/icon-${n}.png`, import.meta.url));
+      assert.equal(buf.subarray(1, 4).toString(), "PNG", n);
+      assert.deepEqual(pngSize(buf), [n, n], `icon-${n}.png`);
+    }
   });
 });

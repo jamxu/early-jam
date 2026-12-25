@@ -2,35 +2,42 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Jam</title>
+  <title>JamBrowser</title>
   <link rel="stylesheet" href="jam.css">
 </head>
 <body>
   <main class="popup">
     <header class="popup-head">
-      <span class="brand"><i aria-hidden="true"></i>Jam</span>
-      <span class="tag" data-i18n="popupTag">Beta</span>
+      <span class="brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0E1512"/><circle cx="16" cy="16" r="9" fill="none" stroke="#2BE38A" stroke-width="2"/><circle cx="16" cy="16" r="2.5" fill="#2BE38A"/></svg><span data-i18n="extName">Scam Jammer</span></span>
+      <span class="brand-by">by JamBrowser</span>
     </header>
     <section class="status" id="status" aria-live="polite">
+      <p class="kicker" data-i18n="popupKicker">This site</p>
       <p class="status-verdict" id="verdict" data-i18n="popupChecking">Checking…</p>
       <p class="status-host" id="host"></p>
       <p class="meta" id="detail"></p>
       <a class="status-link" id="see-why" target="_blank" rel="noopener noreferrer" data-i18n="bannerSeeWhy" hidden>See why</a>
     </section>
     <section class="analyze" id="analyze" hidden>
-      <button class="btn btn-light" id="analyze-btn" type="button" data-i18n="popupSendButton">Send this site to Jam</button>
-      <p class="meta" data-i18n="popupSendNote">Looks like a scam? Sending it lets Jam warn the next person. Only the site name
-        (like shop.example.com) is sent, never the full address. Jam checks it automatically, then a person reviews it.</p>
+      <button class="btn btn-ink" id="analyze-btn" type="button" data-i18n="popupSendButton">Send this site to JamBrowser</button>
+      <p class="meta" data-i18n="popupSendNote">Looks like a scam? Sending it lets JamBrowser warn the next person. Only the site name
+        (like shop.example.com) is sent, never the full address. JamBrowser checks it automatically, then a person reviews it.</p>
       <div id="analyze-result" aria-live="polite"></div>
     </section>
-    <section class="banner-opt" aria-labelledby="banner-state">
+    <section class="banner-opt" aria-labelledby="protection-title">
+      <p class="kicker" id="protection-title" data-i18n="popupProtection">Protection</p>
       <div class="banner-row">
-        <p class="status-verdict" id="banner-state" data-i18n="bannerSwitchTitle">Banner on suspicious sites</p>
-        <button class="btn btn-light btn-small" id="banner-btn" type="button" data-i18n="bannerTurnOn">Turn on</button>
+        <p class="setting-title" id="banner-state" data-i18n="bannerSwitchTitle">Banner on suspicious sites</p>
+        <button class="switch" id="banner-btn" type="button" role="switch" aria-checked="false" aria-labelledby="banner-state"></button>
       </div>
-      <p class="meta" data-i18n="bannerSwitchNote">Adds a bar to the top of pages that only Jam's automatic checks flag, instead of a warning page.
-        Turning it on asks to change sites; Jam still reads nothing from pages and sends nothing.</p>
+      <p class="meta" data-i18n="bannerSwitchNote">Adds a bar to the top of pages that only JamBrowser's automatic checks flag, instead of a warning page.
+        Turning it on asks to change sites; JamBrowser still reads nothing from pages and sends nothing.</p>
     </section>
+    <footer class="popup-foot">
+      <a href="https://jambrowser.com/" target="_blank" rel="noopener noreferrer" data-i18n="popupSite">jambrowser.com</a>
+      <a href="https://jambrowser.com/privacy" target="_blank" rel="noopener noreferrer" data-i18n="popupPrivacy">Privacy</a>
+      <span class="foot-version" id="version"></span>
+    </footer>
   </main>
   <script type="module" src="popup.js"></script>
 </body>

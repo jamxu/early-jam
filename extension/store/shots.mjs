@@ -1,5 +1,6 @@
 // Chrome Web Store screenshots, 1280×800, in English and Traditional Chinese:
 //   node extension/store/shots.mjs [out-dir]        # default extension/store/shots (not committed)
+//   JAM_SHOTS_SCHEME=dark node extension/store/shots.mjs <out-dir>   # the same in dark mode, to check the dark theme
 // Needs Playwright (PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs if it is not resolvable from here).
 // The extension is not loaded: Chromium on macOS shows extensions in the system language only. Instead its own
 // pages (warning, popup) are served from extension/src with a stand-in chrome API whose i18n reads the chosen
@@ -10,7 +11,7 @@ import { mkdir, mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
-import { trustedKey } from "../build.mjs";
+import { manifest, trustedKey } from "../build.mjs";
 import { API_BASE } from "../src/api.js";
 import { messageFrom } from "../src/i18n.js";
 import { bannerView, showBanner } from "../src/respond.js";
@@ -20,6 +21,7 @@ export const LOCALES = ["en", "zh_TW"];
 export const SHOT_SIZE = { width: 1280, height: 800 };
 
 const SRC = new URL("../src/", import.meta.url);
+const SCHEME = process.env.JAM_SHOTS_SCHEME === "dark" ? "dark" : "light";
 const EXT = "https://extension.jam.example/";
 const SHOP = "https://lucky-goods-mall.example/";
 const INVEST = "https://ai-stock-club.example/";
@@ -80,6 +82,8 @@ function dealPage(lang) {
 
 const DEMO_PAGES = { [SHOP]: shopPage, [INVEST]: investPage, [DEAL]: dealPage };
 
+const VERSION = manifest("chrome", API_BASE).version;
+
 /** A stand-in for the chrome API the extension's pages use, in the page; i18n reads `messages`. */
 const chromeStub = (messages, tabUrl) => `
   const messageFrom = ${messageFrom};
@@ -89,10 +93,10 @@ const chromeStub = (messages, tabUrl) => `
     tabs: { query: async () => [{ url: ${JSON.stringify(tabUrl)} }], getCurrent: async () => ({ id: 1 }) },
     // Site access granted, as it must be for the banner and guard in the other shots: the popup says "on".
     permissions: { contains: async () => true, request: async () => true, remove: async () => true },
-    runtime: { sendMessage: async () => ({ wallet: false }) },
+    runtime: { sendMessage: async () => ({ wallet: false }), getManifest: () => ({ version: ${JSON.stringify(VERSION)} }) },
   };`;
 
-/** The analyze answer shown after "Send this site to Jam". */
+/** The analyze answer shown after "Send this site to JamBrowser". */
 const ANALYSIS = { success: true, data: { label: "SUSPICIOUS", reasons: ["new_domain", "name_pattern_weak", "page_shop_scam"] } };
 
 async function serve(context, feed) {
@@ -157,7 +161,7 @@ async function shootLocale(browser, lang, feed, outDir) {
   const messages = JSON.parse(await readFile(new URL(`_locales/${lang}/messages.json`, SRC), "utf8"));
   await mkdir(`${outDir}/${lang}`, { recursive: true });
   for (const shot of shotPlan()) {
-    const context = await browser.newContext({ viewport: SHOT_SIZE, deviceScaleFactor: 1 });
+    const context = await browser.newContext({ viewport: SHOT_SIZE, deviceScaleFactor: 1, colorScheme: SCHEME });
     await context.addInitScript({ content: chromeStub(messages, shot.site) });
     await serve(context, feed);
     await servePages(context, lang);

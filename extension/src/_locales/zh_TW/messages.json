@@ -15,10 +15,10 @@
     "message": "檢查中…"
   },
   "popupSendButton": {
-    "message": "送出這個網站給 Jam"
+    "message": "送出這個網站給 JamBrowser"
   },
   "popupSendNote": {
-    "message": "看起來像詐騙？送出後，Jam 就能警告下一個點進來的人。只會送出網站名稱（例如 shop.example.com），不送完整網址。Jam 會先自動檢查，再由人工審核。"
+    "message": "看起來像詐騙？送出後，JamBrowser 就能警告下一個點進來的人。只會送出網站名稱（例如 shop.example.com），不送完整網址。JamBrowser 會先自動檢查，再由人工審核。"
   },
   "popupSending": {
     "message": "送出中…"
@@ -35,7 +35,7 @@
     "message": "自動檢查沒有發現警訊。"
   },
   "popupSuspiciousVerdict": {
-    "message": "$LABEL$：Jam 自動檢查發現疑點",
+    "message": "$LABEL$：JamBrowser 自動檢查發現疑點",
     "placeholders": {
       "label": {
         "content": "$1"
@@ -43,7 +43,23 @@
     }
   },
   "popupSuspiciousDetail": {
-    "message": "還沒經過人工確認，所以 Jam 不會擋住這個頁面。"
+    "message": "還沒經過人工確認，所以 JamBrowser 不會擋住這個頁面。"
+  },
+  "popupReportedVerdict": {
+    "message": "$LABEL$：有民眾檢舉過，還沒有判定",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupReportedDetail": {
+    "message": "檢舉來源：$SOURCES$。還沒經過判定，所以 JamBrowser 不會擋住這個頁面。",
+    "placeholders": {
+      "sources": {
+        "content": "$1"
+      }
+    }
   },
   "popupListedVerdict": {
     "message": "$LABEL$：在已知的詐騙名單上",
@@ -62,7 +78,7 @@
     }
   },
   "popupSafeVerdict": {
-    "message": "不在 Jam 的名單上"
+    "message": "不在 JamBrowser 的名單上"
   },
   "popupSafeDetail": {
     "message": "這不代表網站安全：每天都有新的詐騙網站出現。"
@@ -71,46 +87,34 @@
     "message": "這不是網頁"
   },
   "popupSkipDetail": {
-    "message": "Jam 只檢查 http 和 https 網頁。"
+    "message": "JamBrowser 只檢查 http 和 https 網頁。"
   },
   "popupErrorVerdict": {
     "message": "現在無法檢查"
   },
   "popupErrorDetail": {
-    "message": "Jam 的名單下載失敗，下載完成前網頁不會經過檢查。"
+    "message": "JamBrowser 的名單下載失敗，下載完成前網頁不會經過檢查。"
   },
   "sendErrorDailyLimit": {
     "message": "今天送出網站的次數已達上限。"
   },
   "sendErrorPlatform": {
-    "message": "這是社群或通訊平台上的帳號。送出網站會回報整個平台，所以 Jam 不會送出。"
+    "message": "這是社群或通訊平台上的帳號。送出網站會回報整個平台，所以 JamBrowser 不會送出。"
   },
   "sendErrorNotSite": {
     "message": "只能送出網站。"
   },
   "sendErrorInvalid": {
-    "message": "Jam 無法接受這個網址（例如只有 IP 位址）。"
+    "message": "JamBrowser 無法接受這個網址（例如只有 IP 位址）。"
   },
   "sendErrorOffline": {
-    "message": "現在連不上 Jam，請稍後再試。"
+    "message": "現在連不上 JamBrowser，請稍後再試。"
   },
   "bannerSwitchTitle": {
     "message": "可疑網站提醒橫幅"
   },
-  "bannerSwitchOn": {
-    "message": "可疑網站提醒橫幅：已開啟"
-  },
-  "bannerSwitchOff": {
-    "message": "可疑網站提醒橫幅：已關閉"
-  },
-  "bannerTurnOn": {
-    "message": "開啟"
-  },
-  "bannerTurnOff": {
-    "message": "關閉"
-  },
   "bannerSwitchNote": {
-    "message": "只有 Jam 自動檢查發現疑點的網站，會在頁面上方加一條提醒，不顯示整頁警告。開啟時瀏覽器會詢問是否允許變更網站；Jam 仍然不讀取頁面內容，也不送出任何資料。"
+    "message": "還沒經過確認的可疑網站，會在頁面上方加一條提醒，不顯示整頁警告。開啟時瀏覽器會詢問是否允許變更網站；JamBrowser 仍然不讀取頁面內容，也不送出任何資料。"
   },
   "warnListedTitle": {
     "message": "這個網站在詐騙名單上"
@@ -122,7 +126,7 @@
     "message": "：出現在已知的詐騙名單上。"
   },
   "warnSuspiciousWhy": {
-    "message": "：Jam 自動檢查發現詐騙跡象。"
+    "message": "：JamBrowser 自動檢查發現詐騙跡象。"
   },
   "warnWhyListedBy": {
     "message": "$WHY$$LISTED$",
@@ -145,13 +149,21 @@
     "message": "仍要開啟"
   },
   "warnNote": {
-    "message": "Jam 在你的電腦上檢查這個網站，只送出一小段雜湊前綴，不送網址。「仍要開啟」在關閉瀏覽器前都有效。"
+    "message": "JamBrowser 在你的電腦上檢查這個網站，只送出一小段雜湊前綴，不送網址。「仍要開啟」在關閉瀏覽器前都有效。"
   },
   "bannerTitle": {
-    "message": "Jam：這個網站看起來可疑"
+    "message": "JamBrowser：這個網站看起來可疑"
   },
   "bannerBody": {
-    "message": "Jam 自動檢查在這裡發現詐騙跡象，但還沒經過人工確認，所以頁面照常開啟：登入、付款或加聯絡人之前請特別小心。"
+    "message": "JamBrowser 自動檢查在這裡發現詐騙跡象，但還沒經過人工確認，所以頁面照常開啟：登入、付款或加聯絡人之前請特別小心。"
+  },
+  "bannerReportedBody": {
+    "message": "這個網站被民眾檢舉過（$SOURCES$），還沒有判定，所以頁面照常開啟：登入、付款或加聯絡人之前請特別小心。",
+    "placeholders": {
+      "sources": {
+        "content": "$1"
+      }
+    }
   },
   "bannerSeeWhy": {
     "message": "查看原因"
@@ -163,34 +175,34 @@
     "message": "知道了"
   },
   "guardPasswordTitle": {
-    "message": "Jam：要在這個網站輸入密碼嗎？"
+    "message": "JamBrowser：要在這個網站輸入密碼嗎？"
   },
   "guardPasswordBody": {
-    "message": "Jam 自動檢查發現這個網站有疑點。詐騙網站常仿冒真的登入頁來騙取密碼。確定這是真的網站再繼續。"
+    "message": "JamBrowser 把這個網站標為可疑。詐騙網站常仿冒真的登入頁來騙取密碼。確定這是真的網站再繼續。"
   },
   "guardCardTitle": {
-    "message": "Jam：要在這個網站輸入信用卡資料嗎？"
+    "message": "JamBrowser：要在這個網站輸入信用卡資料嗎？"
   },
   "guardCardBody": {
-    "message": "Jam 自動檢查發現這個網站有疑點。詐騙購物網站拿到卡號卻不出貨。信任這家店再繼續。"
+    "message": "JamBrowser 把這個網站標為可疑。詐騙購物網站拿到卡號卻不出貨。信任這家店再繼續。"
   },
   "guardSubmitTitle": {
-    "message": "Jam：要送出這份表單嗎？"
+    "message": "JamBrowser：要送出這份表單嗎？"
   },
   "guardSubmitBody": {
-    "message": "Jam 自動檢查發現這個網站有疑點。你在這裡填的資料可能會落到詐騙集團手上。信任這個網站再繼續。"
+    "message": "JamBrowser 把這個網站標為可疑。你在這裡填的資料可能會落到詐騙集團手上。信任這個網站再繼續。"
   },
   "guardLineTitle": {
-    "message": "Jam：要從這個網站加 LINE 好友嗎？"
+    "message": "JamBrowser：要從這個網站加 LINE 好友嗎？"
   },
   "guardLineBody": {
     "message": "投資和購物詐騙常把人帶到 LINE 上再要錢。知道對方是誰再繼續。"
   },
   "guardWalletTitle": {
-    "message": "Jam：你複製了加密貨幣錢包地址"
+    "message": "JamBrowser：你複製了加密貨幣錢包地址"
   },
   "guardWalletBody": {
-    "message": "Jam 自動檢查發現這個網站有疑點。詐騙網站會要你轉帳到這類地址，轉出去就拿不回來。不知道收款人是誰，就不要轉帳。"
+    "message": "JamBrowser 把這個網站標為可疑。詐騙網站會要你轉帳到這類地址，轉出去就拿不回來。不知道收款人是誰，就不要轉帳。"
   },
   "guardGoBack": {
     "message": "返回"
@@ -256,10 +268,10 @@
     "message": "165 投資詐騙通報（警政署）"
   },
   "source_jam_review": {
-    "message": "Jam 人工審核"
+    "message": "JamBrowser 人工審核"
   },
   "source_jam_auto": {
-    "message": "Jam 自動檢查"
+    "message": "JamBrowser 自動檢查"
   },
   "source_jam_linked": {
     "message": "出現在已列入的風險網站上"
@@ -269,5 +281,17 @@
   },
   "source_hkma_fraud": {
     "message": "香港金管局公布的虛假銀行網站"
+  },
+  "popupKicker": {
+    "message": "目前網站"
+  },
+  "popupProtection": {
+    "message": "防護設定"
+  },
+  "popupSite": {
+    "message": "官網"
+  },
+  "popupPrivacy": {
+    "message": "隱私權政策"
   }
 }

@@ -88,7 +88,7 @@ class TestWaitingDoesNotHideResults(unittest.TestCase):
         labels = [flag("s2.top", "fraud", evidence="sb=none; dns=live; stopped=yes", public=True),
                   flag("s3.top", "shop_scam", day="2026-11-29")]
         html = render_type_rows(compare(labels, [], [], latest={"tw165": "2026-10-01"}))
-        self.assertIn("Jam was not earlier", html)
+        self.assertIn("JamBrowser was not earlier", html)
         self.assertNotIn("waiting", html)
 
 

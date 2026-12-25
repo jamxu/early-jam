@@ -90,21 +90,21 @@ def _group_clause(g: dict) -> str:
     if g.get("waiting") and not _compared(g):
         return f'{g["type"]}: waiting for {g["comparator"]}\'s next list (latest covers {month_name(g["latest"])})'
     if not _compared(g):
-        return (f'{g["type"]}: {g["comparator"]} has not blocked any of Jam\'s {g["flags"]} flags, '
+        return (f'{g["type"]}: {g["comparator"]} has not blocked any of JamBrowser\'s {g["flags"]} flags, '
                 "so these count as coverage, not as earlier")
     if not g["later"]:
-        return f'{g["type"]}: {g["comparator"]} had all {_compared(g)} before Jam'
-    return f'{g["type"]}: Jam was first on {len(g["later"])} of {_compared(g)} against {g["comparator"]}'
+        return f'{g["type"]}: {g["comparator"]} had all {_compared(g)} before JamBrowser'
+    return f'{g["type"]}: JamBrowser was first on {len(g["later"])} of {_compared(g)} against {g["comparator"]}'
 
 
 def _earlier_text(verdict: str, groups: List[dict], lead: dict) -> str:
     clauses = [_group_clause(g) for g in groups if g["flags"]]
-    marked = ". ".join(clauses) + "." if clauses else "Jam has no flags of the compared types yet."
+    marked = ". ".join(clauses) + "." if clauses else "JamBrowser has no flags of the compared types yet."
     met = _met_target(groups, lead)
     target = "the median lead target" if met == "lead" else f"the {SB_TARGET_SHARE:.0%} share target for {met.lower()}"
     tail = {"Yes": f"It now meets {target} in section 04.",
             "Early signs": "There are first signs, but no target is met yet.",
-            "Not yet": "Not shown yet."}[verdict] + " Speed is tracked, not Jam's main claim."
+            "Not yet": "Not shown yet."}[verdict] + " Speed is tracked, not JamBrowser's main claim."
     if verdict != "Yes" and any(g.get("waiting") for g in groups if g["type"] in CLAIM_TYPES):
         tail += " The scam types get their first real test when that list comes out."
     return f"{marked} {tail}"
@@ -119,14 +119,14 @@ def _coverage_text(verdict: str, c: dict) -> str:
     if verdict == "Collecting":
         return "No flags with site evidence yet, so coverage cannot be compared."
     if verdict == "No":
-        return "Since site evidence became required, every flag was already blocked or listed when Jam flagged it."
-    head = (f"Since site evidence became required, {c['open']} of Jam's {c['total']} flags were sites that "
+        return "Since site evidence became required, every flag was already blocked or listed when JamBrowser flagged it."
+    head = (f"Since site evidence became required, {c['open']} of JamBrowser's {c['total']} flags were sites that "
             f"Safe Browsing, ISP DNS and 165 did not block yet")
-    claim = (" This is Jam's main claim; section 04 tests it on confirmed scams still unblocked "
-             "30 days after Jam flagged them.")
+    claim = (" This is JamBrowser's main claim; section 04 tests it on confirmed scams still unblocked "
+             "30 days after JamBrowser flagged them.")
     if verdict == "Yes":
         return f"{head}; {c['aimed']} of these are phishing, fraud or scam shops.{claim}"
-    return (f"{head}, but only {c['aimed']} of these are phishing, fraud or scam shops, the scams Jam aims to "
+    return (f"{head}, but only {c['aimed']} of these are phishing, fraud or scam shops, the scams JamBrowser aims to "
             f"catch; the rest are mostly {_other_kinds(c)} sites.{claim}")
 
 
@@ -148,7 +148,7 @@ def render_answer(groups: List[dict], lead: dict, prec: dict, c: dict, as_of: st
     """頂端三格結論；第一格是主張（涵蓋較廣，2026-12-08 起），未達成時用琥珀色；比名單早只追蹤、不當主張。"""
     v = verdicts(groups, lead, prec, c)
     lead_cls = "figure lead" if v["coverage"] == "Yes" else "figure lead open"
-    return ('\n        <p class="sub">Jam aims to warn about scams that today\'s defenses do not block, not to '
+    return ('\n        <p class="sub">JamBrowser aims to warn about scams that today\'s defenses do not block, not to '
             f"race them on the ones they do. Status on {as_of}; the numbers behind it are in sections 04 and 05.</p>\n"
             '      </div>\n      <div class="figures">\n'
             + _figure(lead_cls, v["coverage"], "Wider coverage", _coverage_text(v["coverage"], c))
@@ -184,10 +184,10 @@ def _open_precision(v: Counter) -> str:
 def _open_row(c: dict) -> str:
     kinds = ", ".join(f"{n} {kind_name(k)}" for k, n in c["kinds"].most_common())
     meaning = (f"Wider coverage, not earlier detection: {kinds or 'none'}. Safe Browsing only covers phishing, "
-               "malware and unwanted software, so these show what Jam covers that it does not, not that Jam is "
-               f"faster. Phishing, fraud and scam shops, the scams Jam aims to catch: {c['aimed']}. "
+               "malware and unwanted software, so these show what JamBrowser covers that it does not, not that JamBrowser is "
+               f"faster. Phishing, fraud and scam shops, the scams JamBrowser aims to catch: {c['aimed']}. "
                + _review_text(c))
-    return _row("Flagged by Jam while neither Safe Browsing nor Taiwan ISP DNS blocked them",
+    return _row("Flagged by JamBrowser while neither Safe Browsing nor Taiwan ISP DNS blocked them",
                 f"{c['open']} of {c['total']}", meaning)
 
 
@@ -200,7 +200,7 @@ def _phishing_row(c: dict) -> str:
     else:
         meaning = (f"{total - public} were not yet public when flagged; they are re-checked daily and count "
                    "toward the lead in section 04.")
-    return _row("Phishing flags already public when Jam flagged them", f"{public} of {total}", meaning)
+    return _row("Phishing flags already public when JamBrowser flagged them", f"{public} of {total}", meaning)
 
 
 def _lead_row(lead: dict) -> str:
