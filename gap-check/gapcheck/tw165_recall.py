@@ -82,15 +82,15 @@ def _month_name(month: str) -> str:
 
 def _feed_text(s: dict) -> str:
     if s["nrd"] is None:
-        return "How many were in the new-domain feed Jam scans is not known: no new-domain feed files were kept for that period. "
-    return (f'{s["nrd"]:,} were in the new-domain feed Jam scans ({s["nrd_days"]} days available, '
+        return "How many were in the new-domain feed JamBrowser scans is not known: no new-domain feed files were kept for that period. "
+    return (f'{s["nrd"]:,} were in the new-domain feed JamBrowser scans ({s["nrd_days"]} days available, '
             f'{s["nrd_from"]} to {s["nrd_to"]}), and {s["nrd_over"]:,} of them scored above the name threshold. ')
 
 
 def _tail(s: dict) -> str:
     if s["nrd"] is None or not s["total"] or s["nrd"] / s["total"] >= LOW_FEED_SHARE:
         return ""
-    return (" Most domains 165 blocks are not in the new-domain feed Jam scans; checking pages when people open them, "
+    return (" Most domains 165 blocks are not in the new-domain feed JamBrowser scans; checking pages when people open them, "
             "in the browser extension, is meant to reach them.")
 
 
@@ -98,7 +98,7 @@ def render_recall_row(s: dict) -> str:
     """第 04 節「Recall against 165」列，自動區 auto:recall-row。"""
     share = f'{s["over"] / s["total"]:.1%}' if s["total"] else "0%"
     status = (f'<span class="pill run">Measured</span> {s["flagged"]:,} of {s["total"]:,} ({_month_name(s["month"])}); '
-              f'{s["candidates"]:,} more were Jam candidates. ' + _feed_text(s) +
+              f'{s["candidates"]:,} more were JamBrowser candidates. ' + _feed_text(s) +
               f'Scored by name alone, {s["over"]:,} ({share}) of all {s["total"]:,} would pass the threshold.' + _tail(s))
     return ("\n            <tr><td>Recall against 165's newly listed domains</td><td>Reported monthly</td>"
             f"<td>{status}</td></tr>\n            ")

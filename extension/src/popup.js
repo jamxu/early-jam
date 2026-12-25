@@ -4,18 +4,22 @@
 
 import { hostOf } from "./allow.js";
 import { BLOOM_SOURCE, lookup, submitSite } from "./api.js";
-import { checkUrl } from "./decide.js";
+import { checkUrl, isReportOnly } from "./decide.js";
 import { loadBloom } from "./feed.js";
 import { resultUrl, SITE_ORIGINS } from "./respond.js";
 import { labelText, localize, reasonText, sourcesText, t } from "./i18n.js";
 
 const $ = (id) => document.getElementById(id);
 
+const suspicious = (match) => (isReportOnly(match)
+  ? ["is-caution", t("popupReportedVerdict", labelText("SUSPICIOUS")), t("popupReportedDetail", sourcesText(match.sources))]
+  : ["is-caution", t("popupSuspiciousVerdict", labelText("SUSPICIOUS")), t("popupSuspiciousDetail")]);
+
 const STATUS = {
   warn: (r) => (r.match.label === "SUSPICIOUS"
-    ? ["is-caution", t("popupSuspiciousVerdict", labelText("SUSPICIOUS")), t("popupSuspiciousDetail")]
+    ? suspicious(r.match)
     : ["is-danger", t("popupListedVerdict", labelText(r.match.label)), t("listedBy", sourcesText(r.match.sources ?? []))]),
-  safe: () => ["is-safe", t("popupSafeVerdict"), t("popupSafeDetail")],
+  safe: () => ["is-neutral", t("popupSafeVerdict"), t("popupSafeDetail")],
   skip: () => ["", t("popupSkipVerdict"), t("popupSkipDetail")],
 };
 
@@ -60,14 +64,9 @@ async function runAnalysis(url) {
   }
 }
 
-const BANNER_COPY = {
-  true: ["bannerSwitchOn", "bannerTurnOff"],
-  false: ["bannerSwitchOff", "bannerTurnOn"],
-};
-
 async function showBannerSwitch() {
   const on = await chrome.permissions.contains({ origins: SITE_ORIGINS });
-  [$("banner-state").textContent, $("banner-btn").textContent] = BANNER_COPY[on].map((key) => t(key));
+  $("banner-btn").setAttribute("aria-checked", String(on));
   return on;
 }
 
@@ -96,4 +95,5 @@ async function main() {
 }
 
 localize(document);
+$("version").textContent = `${t("popupTag")} ${chrome.runtime.getManifest().version}`;
 main();

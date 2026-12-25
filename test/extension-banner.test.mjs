@@ -117,6 +117,13 @@ describe("bannerView", () => {
     assert.match(view.body, /automatic/i);
     assert.match(view.body, /not confirmed/i);
   });
+
+  test("says the site was reported, not checked by Jam, when only outside reports list it", () => {
+    const view = bannerView({ label: "SUSPICIOUS", sources: ["tw165-invest"] }, URL_);
+    assert.doesNotMatch(view.body, /automatic/i);
+    assert.match(view.body, /reported/i);
+    assert.match(view.body, /Taiwan 165 investment scam reports/);
+  });
 });
 
 describe("appeal links on the warning page and the popup", () => {
@@ -181,5 +188,46 @@ describe("manifest for graded warnings", () => {
       assert.deepEqual(m.host_permissions, ["https://example.supabase.co/*", "https://feed.jambrowser.com/*"], browser);
       assert.deepEqual(m.optional_host_permissions, SITE_ORIGINS, browser);
     }
+  });
+});
+
+describe("popup layout in the site's style (2026-12-25)", () => {
+  const src = (name) => readFile(new URL(`../extension/src/${name}`, import.meta.url), "utf8");
+
+  test("the banner setting is a switch that reports its state, under a protection heading", async () => {
+    const html = await src("popup.html");
+    const tag = html.match(/<button [^>]*id="banner-btn"[^>]*>/)?.[0] ?? "";
+    assert.match(tag, /role="switch"/);
+    assert.match(tag, /aria-checked="false"/);
+    assert.match(tag, /aria-labelledby="banner-state"/);
+    assert.match(html, /data-i18n="popupProtection"/);
+    const js = await src("popup.js");
+    assert.match(js, /setAttribute\("aria-checked"/);
+    // the label stays fixed: the state is announced once, by aria-checked
+    assert.doesNotMatch(js, /\$\("banner-state"\)\.textContent/);
+  });
+
+  test("the switch asks for site access straight from the click, with nothing awaited first", async () => {
+    const handler = (await src("popup.js")).match(/\$\("banner-btn"\)\.addEventListener\("click", \(\) => \{([\s\S]*?)\n  \}\);/)?.[1] ?? "";
+    assert.match(handler, /chrome\.permissions\.request\(/);
+    assert.doesNotMatch(handler, /await/);
+  });
+
+  test("sending the site is the main action, in the site's dark pill", async () => {
+    const tag = (await src("popup.html")).match(/<button [^>]*id="analyze-btn"[^>]*>/)?.[0] ?? "";
+    assert.match(tag, /class="btn btn-ink"/);
+  });
+
+  test("the footer links the site and the privacy policy without a referrer", async () => {
+    const html = await src("popup.html");
+    for (const href of ["https://jambrowser.com/", "https://jambrowser.com/privacy"]) {
+      const tag = html.match(new RegExp(`<a [^>]*href="${href}"[^>]*>`))?.[0] ?? "";
+      assert.match(tag, /rel="noopener noreferrer"/, href);
+    }
+  });
+
+  test("a site not on the list is shown in a neutral tone, never green like a safe verdict", async () => {
+    assert.doesNotMatch(await src("jam.css"), /\.is-safe/);
+    assert.doesNotMatch(await src("popup.js"), /is-safe/);
   });
 });

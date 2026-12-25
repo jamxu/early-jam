@@ -127,7 +127,7 @@ def _status(st: Mapping) -> str:
                 'warned about. Rates appear once both are reached.')
     return (f'<span class="pill run">Measured</span> {st["reviewed"]:,} samples checked by a person, about '
             f'{st["scams_est"]:.0f} scams among them after scaling up the draw of links nobody warned about. '
-            f'Extension today (Jam list on the device): {_rates(st["listed"], st["scams_est"])}. '
+            f'Extension today (JamBrowser list on the device): {_rates(st["listed"], st["scams_est"])}. '
             f'With on-page rules added: {_rates(st["with_page"], st["scams_est"])}. '
             f'Safe Browsing: {_rates(st["sb"], st["scams_est"])}. Taiwan ISP DNS: {_rates(st["isp"], st["scams_est"])}. '
             'Scams means phishing, investment and other fraud, fake shops and false ads.')

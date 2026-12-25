@@ -99,10 +99,10 @@ class TestRender(unittest.TestCase):
         self.assertIn("Status on 2026-12-02", html)
         self.assertIn('class="figure"><b>Not yet</b>', html)
         self.assertIn("Earlier than the list for each type", html)
-        self.assertIn("Phishing: Safe Browsing and phishing lists had all 51 before Jam.", html)
-        self.assertIn("Fraud and scam shops: Taiwan 165 has not blocked any of Jam's 3 flags", html)
+        self.assertIn("Phishing: Safe Browsing and phishing lists had all 51 before JamBrowser.", html)
+        self.assertIn("Fraud and scam shops: Taiwan 165 has not blocked any of JamBrowser's 3 flags", html)
         self.assertIn("<b>Partly</b>", html)
-        self.assertIn("4 of Jam's 6 flags", html)
+        self.assertIn("4 of JamBrowser's 6 flags", html)
         self.assertIn("<b>Met</b>", html)
         self.assertIn("53 of 54", html)
 
@@ -110,8 +110,8 @@ class TestRender(unittest.TestCase):
         html = render_answer(NOT_YET, NO_LEAD, PREC_MET, self.c, as_of="2026-12-02")
         self.assertLess(html.index("Wider coverage"), html.index("Earlier than the list for each type"))
         self.assertIn('class="figure lead open"><b>Partly</b>', html)
-        self.assertIn("This is Jam's main claim", html.split("Earlier than the list")[0])
-        self.assertIn("Speed is tracked, not Jam's main claim", html)
+        self.assertIn("This is JamBrowser's main claim", html.split("Earlier than the list")[0])
+        self.assertIn("Speed is tracked, not JamBrowser's main claim", html)
 
     def test_gambling_alone_meeting_the_share_target_is_not_yes(self):
         gambling = [grp("Gambling and adult", before=20, later=[1] * 10, comparator="Taiwan ISP DNS")]
@@ -136,7 +136,7 @@ class TestRender(unittest.TestCase):
         lead = {"n": 2, "median": 0, "by_source": {"cert-pl": 2}}
         html = render_findings_rows(self.c, lead)
         self.assertIn("6 in 3 days", html)
-        self.assertIn("Flagged by Jam while neither Safe Browsing nor Taiwan ISP DNS blocked them", html)
+        self.assertIn("Flagged by JamBrowser while neither Safe Browsing nor Taiwan ISP DNS blocked them", html)
         self.assertIn("4 of 6", html)
         self.assertIn("2 gambling, 1 adult, 1 scam shop", html)
         self.assertIn("A person has reviewed 2 of them: 1 risky, 1 not risky", html)

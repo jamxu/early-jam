@@ -6,18 +6,32 @@ import { bloomHas } from "./shared/bloom.js";
 import { parseTarget, URL_TYPE } from "./shared/canonical.js";
 import { prefixOf, sha256Hex } from "./shared/hash.js";
 
-const WARN_LABELS = new Set(["SUSPICIOUS", "DANGEROUS", "CRITICAL"]);
+const WARN_ORDER = ["SUSPICIOUS", "DANGEROUS", "CRITICAL"]; // least to most severe
+const WARN_LABELS = new Set(WARN_ORDER);
 const WEB = new Set(["http:", "https:"]);
 
 /** Only entries on the official list: active and suspicious or worse (no pending or delisted ones).
  * SUSPICIOUS entries come from node-confirmed automatic checks and get a milder warning page. */
 export const isWarning = (entry) => entry.status === "ACTIVE" && WARN_LABELS.has(entry.label);
 
+const isJamSource = (source) => source.startsWith("jam-");
+
+/** A SUSPICIOUS entry listed only by outside reports (e.g. unadjudicated 165 reports), not by Jam's own checks. */
+export const isReportOnly = (entry) => {
+  const sources = entry.sources ?? [];
+  return sources.length > 0 && !sources.some(isJamSource);
+};
+
 /** Graded warnings: a site flagged only by Jam's automatic checks gets a banner, never the full-page block. */
 export function actionFor(result) {
   if (result.verdict !== "warn") return "none";
   return result.match.label === "SUSPICIOUS" ? "banner" : "block";
 }
+
+const severity = (e) => WARN_ORDER.indexOf(e.label) * 1000 + (e.risk_score ?? 0);
+
+/** The host and its parent domain may both be listed: the most severe entry decides block or banner. */
+const mostSevere = (entries) => entries.reduce((a, e) => (!a || severity(e) > severity(a) ? e : a), null);
 
 /** Lookup keys for an http(s) page, or null for anything else. */
 export function pageKeys(url) {
@@ -40,6 +54,6 @@ export async function checkUrl(url, { bloom, lookup }) {
   const hits = await bloomHits(keys, bloom);
   if (!hits.length) return { verdict: "safe" };
   const entries = await lookup([...new Set(hits.map(prefixOf))]);
-  const match = entries.find((e) => hits.includes(e.key_hash) && isWarning(e));
+  const match = mostSevere(entries.filter((e) => hits.includes(e.key_hash) && isWarning(e)));
   return match ? { verdict: "warn", match } : { verdict: "safe" };
 }

@@ -3,8 +3,8 @@
 // get a toolbar badge and, if the user granted optional site access in the popup, a banner across the top of
 // the page; the page is never blocked. Browser APIs are passed in so tests can run without a browser.
 
-import { actionFor } from "./decide.js";
-import { t } from "./i18n.js";
+import { actionFor, isReportOnly } from "./decide.js";
+import { sourcesText, t } from "./i18n.js";
 import { parseWallet } from "./shared/wallet.js";
 
 /** Optional site access the popup asks for; without it the extension never touches a page. */
@@ -41,7 +41,7 @@ export function bannerView(match, url) {
     host,
     lang: t("lang"),
     title: t("bannerTitle"),
-    body: t("bannerBody"),
+    body: isReportOnly(match) ? t("bannerReportedBody", sourcesText(match.sources)) : t("bannerBody"),
     labels: { seeWhy: t("bannerSeeWhy"), report: t("bannerReport"), gotIt: t("bannerGotIt") },
     guard: guardText(),
     resultUrl: resultUrl(host),

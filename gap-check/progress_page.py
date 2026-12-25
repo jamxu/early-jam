@@ -183,7 +183,7 @@ def render_note(stats: List[dict], leads: List[int]) -> str:
         parts.append(f"Daily runs cover each registration day from {daily[0]} on.")
     if leads:
         parts.append(f"{len(leads)} re-checked flags were later picked up by an ISP or Safe Browsing, "
-                     f"a median of {statistics.median(leads):g} days after Jam flagged them.")
+                     f"a median of {statistics.median(leads):g} days after JamBrowser flagged them.")
     else:
         parts.append("So far no re-checked flag has been picked up by an ISP or Safe Browsing, so there is no lead time to report yet.")
     parts.append(_method_text(stats) +
@@ -413,6 +413,36 @@ def apply_cofacts_extension(page: str, exposure_dir: Path) -> str:
     return replace_if_present(page, "cofacts-extension-row", render_extension_row(st)) if st else page
 
 
+STORE_URL = "https://chromewebstore.google.com/detail/scam-jammer/pjmopglnogfkaognpdchpljpbjaebcoj"
+STORE_LISTED = "2026-12-25"
+
+
+def render_store_users_row(checked: str, users: Optional[str]) -> str:
+    """第 04 節 Chrome 商店使用者數列：照商店頁公布的數字（四捨五入、約每週更新）；商店還沒顯示就寫 Collecting。"""
+    link = f'<a href="{STORE_URL}" rel="noopener">Chrome Web Store</a>'
+    if users is None:
+        status = (f'{COLLECTING} Listed on the {link} since {STORE_LISTED}. '
+                  f'The store does not show a user count yet. Checked {html.escape(checked)}.')
+    else:
+        status = (f'<span class="pill run">Measured</span> {html.escape(users)} users on the {link} as of '
+                  f'{html.escape(checked)} (the store’s own rounded figure, updated about weekly). Listed since {STORE_LISTED}.')
+    return ("\n            <tr><td>People using the browser extension (Scam Jammer)</td>"
+            f"<td>Tracked, not part of the Phase 0 decision</td><td>{status}</td></tr>\n            ")
+
+
+def apply_store_users(page: str, store_path: Path) -> str:
+    """讀 tools/store-users.mjs 的 JSON；沒有或壞掉時保留原樣，不擋其他區塊。"""
+    try:
+        data = json.loads(store_path.read_text(encoding="utf-8"))
+        row = render_store_users_row(str(data["checked"]), None if data["users"] is None else str(data["users"]))
+    except FileNotFoundError:
+        return page
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print(f"商店使用者數列略過：{type(e).__name__}", file=sys.stderr)
+        return page
+    return replace_if_present(page, "store-users-row", row)
+
+
 def _stamp_text(latest: dict) -> str:
     missing = [name for name, key in (("OpenTimestamps", "ots"), ("RFC 3161", "tsr")) if not latest.get(key)]
     if not missing:
@@ -513,6 +543,9 @@ def main() -> None:
         new = apply_exposure(new, exposure_dir)
         new = apply_cofacts_extension(new, exposure_dir)
     new = apply_commitment(new, site)
+    store_path = path_arg(sys.argv, "--store")
+    if store_path:
+        new = apply_store_users(new, store_path)
     if new == page:
         print("進度頁：數字沒有變化")
         return

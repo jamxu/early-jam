@@ -14,7 +14,9 @@ import { SITE_ORIGINS } from "./src/respond.js";
 
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
 const PROD_API = "https://gotpajbondtyhqpparjb.supabase.co/functions/v1";
-const VERSION = "0.1.0";
+const VERSION = "0.1.2";
+// Rendered from jam-site/favicon.svg by store/icons.mjs.
+const ICONS = Object.fromEntries([16, 32, 48, 128].map((n) => [String(n), `icons/icon-${n}.png`]));
 
 /** Manifest V3 for "chrome" or "firefox", allowed to reach only the API and the bloom mirror. Site access for the
  * suspicious-site banner is optional: the popup asks for it, so installing shows no new warning. */
@@ -26,7 +28,8 @@ export function manifest(browser, api) {
     permissions: ["webNavigation", "storage", "activeTab", "scripting"],
     host_permissions: [`${new URL(api).origin}/*`, `${new URL(BLOOM_MIRROR_URL).origin}/*`],
     optional_host_permissions: SITE_ORIGINS,
-    action: { default_title: "__MSG_extName__", default_popup: "popup.html" },
+    icons: ICONS,
+    action: { default_title: "__MSG_extName__", default_popup: "popup.html", default_icon: ICONS },
   };
   // Ed25519 in WebCrypto, which checks the bloom signature: Chrome 137, Firefox 129.
   if (browser === "chrome") return { ...base, minimum_chrome_version: "137", background: { service_worker: "background.js", type: "module" } };

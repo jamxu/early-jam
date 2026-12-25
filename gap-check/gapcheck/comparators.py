@@ -85,7 +85,7 @@ def _median_text(g: Dict) -> str:
         return f'waiting for the next list (latest covers {month_name(g["latest"])})'
     if g["later"]:
         return f'{statistics.median(g["later"]):g} days'
-    return "no listing yet" if not g["before"] else "Jam was not earlier"
+    return "no listing yet" if not g["before"] else "JamBrowser was not earlier"
 
 
 def _row(g: Dict) -> str:

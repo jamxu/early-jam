@@ -53,8 +53,8 @@ def exposure_stats(samples: Sequence[Row], events: Sequence[Row]) -> Optional[di
 
 
 def _group_text(g: Mapping[str, int]) -> str:
-    return (f'when sampled, Safe Browsing {g["sb"]:,}, Taiwan ISP DNS {g["isp"]:,}, Jam {g["jam"]:,}; '
-            f'later, Safe Browsing {g["sb_later"]:,}, ISP {g["isp_later"]:,}, Jam {g["jam_later"]:,}')
+    return (f'when sampled, Safe Browsing {g["sb"]:,}, Taiwan ISP DNS {g["isp"]:,}, JamBrowser {g["jam"]:,}; '
+            f'later, Safe Browsing {g["sb_later"]:,}, ISP {g["isp_later"]:,}, JamBrowser {g["jam_later"]:,}')
 
 
 def _lag_text(lag: float) -> str:
@@ -66,12 +66,12 @@ def render_exposure_row(st: dict) -> str:
     pill = "Measured" if a["n"] >= MIN_SAMPLE else "Collecting"
     status = (f'<span class="pill run">{pill}</span> {a["n"]:,} links sampled {st["first"]} to {st["last"]}, '
               f'a median of {_lag_text(st["lag"])} after people sent them to Cofacts. Warned: '
-              f'Safe Browsing {a["sb"]:,}, Taiwan ISP DNS {a["isp"]:,}, Jam {a["jam"]:,} when sampled; '
-              f'Safe Browsing {a["sb_later"]:,}, ISP {a["isp_later"]:,}, Jam {a["jam_later"]:,} later. '
+              f'Safe Browsing {a["sb"]:,}, Taiwan ISP DNS {a["isp"]:,}, JamBrowser {a["jam"]:,} when sampled; '
+              f'Safe Browsing {a["sb_later"]:,}, ISP {a["isp_later"]:,}, JamBrowser {a["jam_later"]:,} later. '
               f'{a["offline"]:,} went offline (unreachable 3 days in a row), {a["offline_unwarned"]:,} of them never '
               f'warned by Safe Browsing or ISP DNS. Tagged as scams in Cofacts: {s["n"]:,} ({_group_text(s)}); '
               f'others: {o["n"]:,} ({_group_text(o)}). Rechecked daily for 60 days after sampling; "later" counts '
               f'cover only the days rechecked so far. Not yet checked by a person.')
     return ("\n            <tr><td>Links people forwarded to the Cofacts fact-check bot: which ones Safe Browsing, "
-            "Taiwan ISP DNS and Jam warned about</td><td>Tracked, not part of the Phase 0 decision</td>"
+            "Taiwan ISP DNS and JamBrowser warned about</td><td>Tracked, not part of the Phase 0 decision</td>"
             f"<td>{status}</td></tr>\n            ")

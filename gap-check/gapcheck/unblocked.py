@@ -74,6 +74,6 @@ def _status(s: Mapping[str, Optional[int]]) -> str:
 def render_unblocked_row(s: Mapping[str, Optional[int]]) -> str:
     """第 04 節的在線未被擋天數列（Tracked，不列入 Phase 0 判定）。"""
     return ("\n            <tr><td>Days a confirmed scam site stayed online while neither Safe Browsing nor Taiwan ISP DNS "
-            "blocked it, so only Jam warned (phishing, fraud, scam shops, false ads; from the flag date until a block, "
+            "blocked it, so only JamBrowser warned (phishing, fraud, scam shops, false ads; from the flag date until a block, "
             f"the site going offline for {liveness.OFFLINE_DAYS} days in a row, or {MAX_AGE} days)</td>"
             f"<td>Tracked, not part of the Phase 0 decision</td><td>{_status(s)}</td></tr>\n            ")
