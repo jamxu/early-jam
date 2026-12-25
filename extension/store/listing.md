@@ -28,7 +28,7 @@ and look-alike login pages. It is built in Taiwan and uses Taiwan's 165 anti-fra
 - Listed scam sites: a full-page warning appears before the page loads. You can still choose "Open it anyway".
 - Suspicious sites (turn on site access in the menu): a banner appears, and the extension asks before you enter a
   password or card number, submit a form, add a LINE contact or copy a wallet address.
-- Report a site: press "Send this site to Jam" in the menu. Only the site's host name is sent.
+- Report a site: press "Send this site to JamBrowser" in the menu. Only the site's host name is sent.
 
 Privacy: sites are checked on your device against a downloaded list. Your browsing history is never collected. On a
 possible match only one or a few 8-character hash prefixes are sent, never the address. No accounts, cookies or tracking.
@@ -47,7 +47,7 @@ The extension shows Chinese in a zh-TW browser (`extension/src/_locales/zh_TW`),
 - 已列入名單的詐騙網站：頁面載入前先顯示整頁警告，你仍可按「仍要開啟」前往。
 - 可疑網站（在選單中開啟網站存取權限後）：頁面上方顯示提醒橫幅；輸入密碼或卡號、送出表單、加 LINE 好友、
   複製錢包地址前會先問你一次。
-- 回報網站：在選單按「送出這個網站給 Jam」，只會送出網域名稱。
+- 回報網站：在選單按「送出這個網站給 JamBrowser」，只會送出網域名稱。
 
 隱私：檢查在你的電腦上用下載的名單進行，不收集瀏覽紀錄；可能命中時只送出一到數個 8 碼雜湊前綴，不送網址。
 沒有帳號、Cookie 或追蹤。原始碼公開（Apache-2.0）：https://github.com/jamxu/early-jam
@@ -65,9 +65,9 @@ The extension shows Chinese in a zh-TW browser (`extension/src/_locales/zh_TW`),
 |---|---|
 | `webNavigation` | Check each site as it opens and redirect listed scam sites to the extension's warning page. |
 | `storage` | Remember, for the current browser session, sites the user chose to open anyway and banners they hid. |
-| `activeTab` | When the user opens the popup, read the current tab's address to show its status (checked on the device); on "Send this site to Jam", send only its host name. |
+| `activeTab` | When the user opens the popup, read the current tab's address to show its status (checked on the device); on "Send this site to JamBrowser", send only its host name. |
 | `scripting` | Add the warning banner and the before-you-act prompts to sites flagged as suspicious. |
-| Host: Jam API, `feed.jambrowser.com` | Download the signed list of scam sites and send hash prefixes on a possible match. |
+| Host: JamBrowser API, `feed.jambrowser.com` | Download the signed list of scam sites and send hash prefixes on a possible match. |
 | Optional host: all sites | Off until the user turns it on; needed to show the banner and prompts on suspicious sites. |
 
 **Remote code**: No. All code ships in the package.
@@ -80,6 +80,11 @@ The extension shows Chinese in a zh-TW browser (`extension/src/_locales/zh_TW`),
   communications, location, user activity): no.
 - Certify: not sold, not used for unrelated purposes, not used for creditworthiness.
 
+## Store icon (128×128)
+
+Upload `extension/src/icons/icon-128.png`, rendered with the other extension icons from `jam-site/favicon.svg` by
+`node extension/store/icons.mjs`.
+
 ## Screenshots (1280×800)
 
 `node extension/store/shots.mjs` writes the same four shots in English and Chinese to `extension/store/shots/en/` and
@@ -90,5 +95,5 @@ extension's own pages and injected banner and guard with the chosen `_locales` f
 1. `1-warning.png`: full-page warning on a listed scam shop.
 2. `2-banner-card.png`: banner on a suspicious shop and the question before typing a card number.
 3. `3-guard-line.png`: banner on a suspicious investment page and the question before adding a LINE contact.
-4. `4-popup-send.png`: the menu after "Send this site to Jam", with the automatic check's reasons. A mock-up: the menu
+4. `4-popup-send.png`: the menu after "Send this site to JamBrowser", with the automatic check's reasons. A mock-up: the menu
    is drawn over the page, and the check's answer is a fixed example, not a real analysis.

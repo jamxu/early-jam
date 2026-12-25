@@ -4,14 +4,14 @@
 import { WALLET_SOURCE_NAMES } from "./wallet.js";
 
 export const SOURCE_NAMES = {
-  tw165: "Taiwan 165 (NPA)", "jam-review": "Jam review",
+  tw165: "Taiwan 165 (NPA)", "jam-review": "JamBrowser review",
   "blocklistproject-phishing": "Block List Project", "blocklistproject-fraud": "Block List Project",
   "blocklistproject-scam": "Block List Project", "phishing-database": "Phishing.Database",
   "polkadot-js": "polkadot-js phishing", "mew-urls": "MyEtherWallet darklist",
   // CERT Polska allows attribution only if it does not suggest partnership or endorsement: name it, nothing more.
   "cert-pl": "CERT Polska", destroylist: "destroylist", "ftc-dnc": "FTC Do Not Call complaints",
   "hkma-fraud": "HKMA fraudulent bank websites", "tw165-invest": "Taiwan 165 investment scam reports (NPA)",
-  "jam-auto": "Jam automatic check", "jam-linked": "Shown on a listed risky site",
+  "jam-auto": "JamBrowser automatic check", "jam-linked": "Shown on a listed risky site",
   ...WALLET_SOURCE_NAMES,
 };
 

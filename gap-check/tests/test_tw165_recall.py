@@ -79,11 +79,11 @@ class RenderTest(unittest.TestCase):
         row = render_recall_row(summary())
         self.assertIn("Recall against 165's newly listed domains", row)
         self.assertIn("0 of 9,137 (November 2026)", row)
-        self.assertIn("0 more were Jam candidates", row)
+        self.assertIn("0 more were JamBrowser candidates", row)
 
     def test_row_states_feed_and_threshold_counts(self):
         row = render_recall_row(summary())
-        self.assertIn("84 were in the new-domain feed Jam scans (12 days available, 2026-11-19 to 2026-11-30)", row)
+        self.assertIn("84 were in the new-domain feed JamBrowser scans (12 days available, 2026-11-19 to 2026-11-30)", row)
         self.assertIn("0 of them scored above the name threshold", row)
         self.assertIn("888 (9.7%) of all 9,137", row)
 

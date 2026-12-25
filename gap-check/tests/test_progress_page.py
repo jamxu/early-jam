@@ -2,7 +2,7 @@
 import unittest
 
 from progress_page import (assign, build_stats, check, input_paths, stats_from_reg_days, render_lead_rows, render_note, render_rows, replace_between,
-                           apply_chart, apply_commitment, apply_ct_lead, apply_exposure, apply_lead, apply_unblocked, apply_precision, apply_recall, render_precision_row, update_lead_rows, update_page)
+                           apply_chart, apply_commitment, apply_ct_lead, apply_store_users, apply_exposure, apply_lead, apply_unblocked, apply_precision, apply_recall, render_precision_row, update_lead_rows, update_page)
 
 DAYS = {"2026-11-19": {"a.top", "b.top", "x.top"}, "2026-11-23": {"c.top", "x.top"}}
 
@@ -258,8 +258,8 @@ class TestRecallRow(unittest.TestCase):
 
     def test_rewrites_the_row_from_the_newest_165_month(self):
         got = self.run_with({"month": "2026-11", "domains": ["a.top", "c.com", "z.com"]}, [("2026-11-20", "z.com\n")])
-        self.assertIn("1 of 3 (November 2026); 1 more were Jam candidates.", got)
-        self.assertIn("1 were in the new-domain feed Jam scans (1 days available, 2026-11-20 to 2026-11-20)", got)
+        self.assertIn("1 of 3 (November 2026); 1 more were JamBrowser candidates.", got)
+        self.assertIn("1 were in the new-domain feed JamBrowser scans (1 days available, 2026-11-20 to 2026-11-20)", got)
         self.assertNotIn("-->old<!--", got)
 
     def test_broken_or_empty_165_data_keeps_the_row(self):
@@ -439,6 +439,41 @@ class TestCommitmentStatus(unittest.TestCase):
         self.assertEqual(apply_commitment(self.PAGE, self.site()), self.PAGE)
         self.assertEqual(apply_commitment(self.PAGE, self.site("{not json")), self.PAGE)
         self.assertEqual(apply_commitment(self.PAGE, self.site({"latest": None})), self.PAGE)
+
+
+class TestStoreUsers(unittest.TestCase):
+    """第 04 節 Chrome 商店使用者數：讀 tools/store-users.mjs 的 JSON；沒有或壞掉時保留原樣。"""
+    PAGE = "a<!-- auto:store-users-row -->old<!-- /auto:store-users-row -->b"
+
+    def path(self, payload):
+        import json
+        import tempfile
+        from pathlib import Path
+        p = Path(tempfile.mkdtemp()) / "store.json"
+        if payload is not None:
+            p.write_text(payload if isinstance(payload, str) else json.dumps(payload))
+        return p
+
+    def test_shows_the_store_figure_with_the_date_and_a_link(self):
+        got = apply_store_users(self.PAGE, self.path({"checked": "2026-12-30", "users": "1,234"}))
+        for part in ("1,234 users", "2026-12-30", "Measured", "chromewebstore.google.com/detail/scam-jammer/"):
+            self.assertIn(part, got)
+        self.assertNotIn("-->old<!--", got)
+
+    def test_says_the_store_shows_no_count_yet(self):
+        got = apply_store_users(self.PAGE, self.path({"checked": "2026-12-25", "users": None}))
+        self.assertIn("does not show a user count yet", got)
+        self.assertIn("Collecting", got)
+
+    def test_escapes_the_store_value(self):
+        got = apply_store_users(self.PAGE, self.path({"checked": "2026-12-25", "users": "<b>1</b>"}))
+        self.assertNotIn("<b>1", got)
+        self.assertIn("&lt;b&gt;1", got)
+
+    def test_keeps_the_page_without_a_file_or_with_a_broken_one(self):
+        self.assertEqual(apply_store_users(self.PAGE, self.path(None)), self.PAGE)
+        self.assertEqual(apply_store_users(self.PAGE, self.path("{not json")), self.PAGE)
+        self.assertEqual(apply_store_users(self.PAGE, self.path({"users": "1"})), self.PAGE)
 
 
 class TestCloudData(unittest.TestCase):
