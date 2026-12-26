@@ -26,6 +26,8 @@ export function safeUrl(raw) {
   return url;
 }
 
+const failure = (e) => ({ error: e?.name === "TimeoutError" ? "timeout" : "unreachable" });
+
 async function readLimited(response, maxBytes) {
   const reader = response.body?.getReader();
   if (!reader) return new Uint8Array();
@@ -76,7 +78,7 @@ export async function fetchPublicBytes(raw, { fetchImpl = fetch, limits = LIMITS
         headers: { "User-Agent": userAgent, Accept: accept },
       });
     } catch (e) {
-      return { error: e?.name === "TimeoutError" ? "timeout" : "unreachable" };
+      return failure(e);
     }
     if (response.status >= 300 && response.status < 400) {
       redirects.push(url.href);
@@ -87,8 +89,12 @@ export async function fetchPublicBytes(raw, { fetchImpl = fetch, limits = LIMITS
       }
       continue;
     }
-    return { status: response.status, url: url.href, bytes: await readLimited(response, limits.maxBytes),
-      contentType: response.headers.get("content-type"), redirects };
+    try {
+      return { status: response.status, url: url.href, bytes: await readLimited(response, limits.maxBytes),
+        contentType: response.headers.get("content-type"), redirects };
+    } catch (e) {
+      return failure(e); // a body cut off midway is an error: tools read a missing contact as removed from the page
+    }
   }
   return { error: url ? "too_many_redirects" : "blocked_address" };
 }
