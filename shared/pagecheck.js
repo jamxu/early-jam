@@ -19,7 +19,8 @@ const AD_CLAIMS = ["根治", "100%有效", "百分百有效", "天見效", "無�
   "威而鋼", "犀利士", "必利勁"]; // prescription drugs sold online count as false ads too
 const AD_MIN = 2;
 const PAGE_GAMBLING = ["สล็อต", "คาสิโน", "บาคาร่า", "老虎机", "老虎機", "百家乐", "百家樂", "娱乐城", "娛樂城",
-  "真人荷官", "casino", "kiss918", "togel", "sbobet", "baccarat"];
+  "真人荷官", "casino", "kiss918", "togel", "sbobet", "baccarat", "gacor", "maxwin",
+  "ক্যাসিনো", "বেটিং"];
 // Words common on news and sports pages (ads, headlines): alone they need a second gambling term.
 const GAMBLING_WEAK = ["casino", "baccarat"];
 const GAMBLING_MIN_WEAK = 2;

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 
 import { parseTarget, domainKeys, normalizePhone } from "../shared/canonical.js";
 import { sha256Hex, prefixOf, fromHex, toHex } from "../shared/hash.js";
@@ -378,6 +379,34 @@ describe("safefetch", () => {
     const r = await fetchPublicBytes("https://example.com/favicon.ico", { fetchImpl: fake });
     assert.deepEqual([...r.bytes], [0, 255, 1]);
     assert.equal(r.contentType, "image/x-icon");
+  });
+
+  test("a body that stalls or is cut midway is an error, not an exception", async () => {
+    for (const [name, error] of [["TimeoutError", "timeout"], ["NetworkError", "unreachable"]]) {
+      const fake = async () => new Response(new ReadableStream({
+        start(c) { c.enqueue(new TextEncoder().encode("<p>half")); },
+        pull(c) { c.error(new DOMException("cut", name)); },
+      }), { status: 200 });
+      assert.deepEqual(await fetchPublicText("https://example.com/", { fetchImpl: fake }), { error });
+    }
+  });
+
+  test("the time limit also ends a body that keeps trickling", async () => {
+    const server = createServer((_req, res) => {
+      res.write("<p>half");
+      const drip = setInterval(() => res.write(" "), 20);
+      res.on("close", () => clearInterval(drip));
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const local = `http://127.0.0.1:${server.address().port}/`;
+    try {
+      const r = await fetchPublicText("https://example.com/", { fetchImpl: (_url, init) => fetch(local, init),
+        limits: { maxBytes: 1_000_000, timeoutMs: 200, maxRedirects: 0 } });
+      assert.deepEqual(r, { error: "timeout" });
+    } finally {
+      server.closeAllConnections();
+      server.close();
+    }
   });
 
   test("truncates the body at maxBytes", async () => {
