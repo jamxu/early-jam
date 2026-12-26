@@ -30,7 +30,8 @@ from gapcheck.comparators import compare, render_type_rows
 from gapcheck.coverage_gap import coverage_gap, render_gap_row
 from gapcheck.leadstats import lead_summary, sb_share
 from gapcheck.pilotchart import has_days_before, KIND_NAMES, render_charts
-from gapcheck.review import corrected_labels, flagged_reviews, human_reviews, precision
+from gapcheck.review import corrected_labels, flagged_reviews, human_reviews, precision, wilson_lower
+from gapcheck.sampling import SAMPLE_MIN, SAMPLE_SHARE, scam_confirmed, split_reviews, stratum_sizes, weighted
 from gapcheck.ct_lead import ct_lead, render_ct_lead_row
 from gapcheck.exposure_review import extension_stats, render_extension_row
 from gapcheck.exposure_stats import exposure_stats, render_exposure_row
@@ -216,6 +217,7 @@ def _pill(met: bool) -> str:
 
 
 COLLECTING = '<span class="pill run">Collecting</span>'
+SAMPLED_ENOUGH = 30  # 抽樣估計至少 30 筆才不標「so far」（2026-12-26）
 
 
 def _lead_status(lead: dict) -> str:
@@ -267,10 +269,57 @@ def _precision_status(s: dict) -> str:
     return f'{_pill(s["lower"] >= PRECISION_TARGET)} ' + detail.format("")
 
 
-def render_precision_row(s: dict) -> str:
-    """第 04 節的精確率列：人工審核的 risky／(risky+benign)，附 Wilson 95% 下限。"""
-    return ("\n            <tr><td>Precision of warnings (human-labelled sample of 50)</td>"
-            f"<td>≥ {PRECISION_TARGET:.0%}</td><td>{_precision_status(s)}</td></tr>\n            ")
+def _scam_share(s: dict, scams: Optional[int]) -> str:
+    """「詐騙」口徑（2026-12-22）：判 risky 的裡面，修正類型後仍是詐騙類的有幾筆。"""
+    if scams is None or not s["risky"]:
+        return ""
+    return f"; {scams} of the {s['risky']} risky ones still scam types after review ({scams / s['risky']:.0%})"
+
+
+def render_precision_row(s: dict, scams: Optional[int] = None) -> str:
+    """第 04 節的精確率列：全審標記的人工審核 risky／(risky+benign)，附 Wilson 95% 下限與詐騙口徑。"""
+    return ("\n            <tr><td>Precision of warnings (human-labelled sample of 50; every flag except gambling, "
+            f"adult and illegal goods is reviewed)</td><td>≥ {PRECISION_TARGET:.0%}</td>"
+            f"<td>{_precision_status(s)}{_scam_share(s, scams)}</td></tr>\n            ")
+
+
+def _sampled_status(s: dict, population: int) -> str:
+    if not s["n"]:
+        return f'<span class="pill wait">Waiting</span> none of the {population} flags sampled yet'
+    so_far = " so far" if s["n"] < SAMPLED_ENOUGH else ""
+    pill = COLLECTING if so_far else '<span class="pill run">Estimate</span>'
+    return (f'{pill} {s["precision"]:.0%}{so_far}, 95% lower bound {s["lower"]:.0%} '
+            f'({s["risky"]} of {s["n"]} sampled from {population} flags)')
+
+
+def render_sampled_row(s: dict, population: int) -> str:
+    """賭博、色情、違禁品的抽樣估計（批次 L）：不設目標，只標明是估計。"""
+    return ("<tr><td>Gambling, adult and illegal-goods warnings, checked on a random sample "
+            f"({SAMPLE_SHARE:.0%} of each kind, at least {SAMPLE_MIN})</td><td>Estimate, no target</td>"
+            f"<td>{_sampled_status(s, population)}</td></tr>\n            ")
+
+
+def render_weighted_row(w: Optional[float], sizes: Tuple[int, int]) -> str:
+    """兩層依標記數加權的合計點估計；分層抽樣不直接相加，也不算合計的信賴下限。"""
+    value = "no flag reviewed yet" if w is None else f"{w:.0%}"
+    return ("<tr><td>All warnings together, each group weighted by how many flags it has "
+            f"({sizes[0]} reviewed in full, {sizes[1]} sampled)</td><td>Point estimate, no target</td>"
+            f"<td>{value}</td></tr>\n            ")
+
+
+def precision_strata(labels: List[dict], reviews: List[dict]) -> Tuple[dict, dict]:
+    """(全審層, 抽樣層) 的精確率；reviews 為 flagged_reviews 的輸出。"""
+    full, sampled = split_reviews(labels, reviews)
+    return precision(full), precision(sampled)
+
+
+def render_precision_rows(labels: List[dict], reviews: List[dict]) -> str:
+    """第 04 節精確率三列：全審層（有目標）、抽樣層（估計）、加權合計（點估計）。"""
+    full_reviews, _ = split_reviews(labels, reviews)
+    full, sampled = precision_strata(labels, reviews)
+    sizes = stratum_sizes(labels)
+    return (render_precision_row(full, scam_confirmed(labels, full_reviews)) + render_sampled_row(sampled, sizes[1])
+            + render_weighted_row(weighted(full, sampled, sizes), sizes))
 
 
 def load_reviews(watch_dir: Path) -> List[dict]:
@@ -290,7 +339,7 @@ def apply_precision(page: str, labels: List[dict], watch_dir: Path) -> str:
     """重算精確率列（只算我們標記過的網域）；審核檔有問題只略過這一列，不擋其他區塊發布。"""
     try:
         reviews = flagged_reviews(labels, human_reviews(load_reviews(watch_dir)))
-        return replace_if_present(page, "precision-row", render_precision_row(precision(reviews)))
+        return replace_if_present(page, "precision-row", render_precision_rows(labels, reviews))
     except (OSError, ValueError, KeyError, AttributeError, csv.Error) as e:
         print(f"精確率列略過：{e!r}", file=sys.stderr)
         return page
@@ -322,18 +371,21 @@ def apply_unblocked(page: str, labels: List[dict], events: List[dict], rows: Lis
 
 
 def apply_answer(page: str, labels: List[dict], reviews: List[dict], lead: dict, groups: List[dict],
-                 as_of: str) -> str:
-    """頂端結論與第 05 節前四列，和第 04 節同一份 lead／依類型對照／精確率數字。"""
+                 as_of: str, flagged: Optional[List[dict]] = None) -> str:
+    """頂端結論與第 05 節前四列，和第 04 節同一份 lead／依類型對照／精確率數字。
+    labels 是審核修正後的類型；精確率要和第 04 節第 1 列一樣依標記當時的類型分層，所以另傳 flagged（原始標記）。"""
     c = coverage(labels, reviews, since=METHOD_CHANGED)
-    prec = precision(flagged_reviews(labels, reviews))
+    strata_labels = labels if flagged is None else flagged
+    prec = precision_strata(strata_labels, flagged_reviews(strata_labels, reviews))[0]  # 全審層
     page = replace_if_present(page, "answer", render_answer(groups, lead, prec, c, as_of))
     page = replace_if_present(page, "findings-rows", render_findings_rows(c, lead))
     return re.sub(r"(<!-- auto:findings-date -->)[\d-]+", rf"\g<1>{as_of}", page)
 
 
 def apply_lead(page: str, labels: List[dict], events: List[dict], lead_path: Path,
-               reviews: Optional[List[dict]], as_of: str) -> str:
-    """重算第 04 節、頂端結論與第 05 節；lead 檔或 CSV 有問題只略過這些，不擋第 02 節發布。"""
+               reviews: Optional[List[dict]], as_of: str, flagged: Optional[List[dict]] = None) -> str:
+    """重算第 04 節、頂端結論與第 05 節；lead 檔或 CSV 有問題只略過這些，不擋第 02 節發布。
+    flagged：標記當時類型的原始標記，頭條精確率用（見 apply_answer）。"""
     try:
         payload = json.loads(lead_path.read_text(encoding="utf-8"))
         listed = payload["rows"]
@@ -341,7 +393,7 @@ def apply_lead(page: str, labels: List[dict], events: List[dict], lead_path: Pat
         groups = compare(labels, events, listed, payload.get("latest", {}))
         page = update_lead_rows(page, render_lead_rows(lead, sb))
         page = replace_if_present(page, "type-rows", render_type_rows(groups))
-        return page if reviews is None else apply_answer(page, labels, reviews, lead, groups, as_of)
+        return page if reviews is None else apply_answer(page, labels, reviews, lead, groups, as_of, flagged)
     except (OSError, ValueError, KeyError, TypeError, ZeroDivisionError) as e:
         print(f"第 04、05 節與結論略過：{e!r}", file=sys.stderr)
         return page
@@ -443,6 +495,43 @@ def apply_store_users(page: str, store_path: Path) -> str:
     return replace_if_present(page, "store-users-row", row)
 
 
+CONTACT_SAMPLE = 30  # 批次 J：至少 30 筆有判定（不含 unsure）才和目標比較
+
+
+def _contact_status(s: dict) -> str:
+    """聯絡方式審核：correct／(correct+wrong)，附 Wilson 95% 下限；unsure 不算。"""
+    n = s["correct"] + s["wrong"]
+    if not n:
+        return f'<span class="pill wait">Waiting</span> none of the {s["listed"]} listed reviewed by a person yet'
+    unsure = f'; {s["unsure"]} unsure left out' if s["unsure"] else ""
+    detail = (f'{s["correct"] / n:.0%}{{}}, 95% lower bound {wilson_lower(s["correct"], n):.0%} '
+              f'({s["correct"]} of {n} belong to the scam, {s["wrong"]} wrong{unsure}; {s["listed"]} listed now)')
+    if n < CONTACT_SAMPLE:
+        return f"{COLLECTING} " + detail.format(" so far")
+    return f'{_pill(wilson_lower(s["correct"], n) >= PRECISION_TARGET)} ' + detail.format("")
+
+
+def render_contact_review_row(s: dict) -> str:
+    """第 04 節聯絡方式誤標率列：達標前這些聯絡方式不進擴充功能的名單。"""
+    return ("\n            <tr><td>Phones, emails and chat accounts listed only because a scam site shows them: "
+            "share a person confirmed belong to the scam. Kept out of the browser extension until the target is met</td>"
+            f"<td>≥ {PRECISION_TARGET:.0%} (95% lower bound, at least {CONTACT_SAMPLE} reviewed)</td>"
+            f"<td>{_contact_status(s)}</td></tr>\n            ")
+
+
+def apply_contact_reviews(page: str, path: Path) -> str:
+    """讀 tools/contact-review.mjs stats 的 JSON；沒有或壞掉時保留原樣，不擋其他區塊。"""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        s = {k: int(data[k]) for k in ("listed", "correct", "wrong", "unsure")}
+    except FileNotFoundError:
+        return page
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print(f"聯絡方式審核列略過：{type(e).__name__}", file=sys.stderr)
+        return page
+    return replace_if_present(page, "contact-review-row", render_contact_review_row(s))
+
+
 def _stamp_text(latest: dict) -> str:
     missing = [name for name, key in (("OpenTimestamps", "ots"), ("RFC 3161", "tsr")) if not latest.get(key)]
     if not missing:
@@ -528,7 +617,7 @@ def main() -> None:
     new = apply_chart(new, stats)
     typed = corrected_labels(labels, safe_reviews(paths["reviews"]))  # 第 04、05 節依審核修正後的類型
     if lead_path:
-        new = apply_lead(new, typed, events, lead_path, safe_reviews(paths["reviews"]), as_of)
+        new = apply_lead(new, typed, events, lead_path, safe_reviews(paths["reviews"]), as_of, flagged=labels)
     new = apply_precision(new, labels, paths["reviews"])
     new = apply_gap(new, labels, events, safe_reviews(paths["reviews"]), as_of)
     new = apply_unblocked(new, labels, events, _read_csv(paths["liveness"]), safe_reviews(paths["reviews"]), as_of)
@@ -546,6 +635,9 @@ def main() -> None:
     store_path = path_arg(sys.argv, "--store")
     if store_path:
         new = apply_store_users(new, store_path)
+    contacts_path = path_arg(sys.argv, "--contacts")
+    if contacts_path:
+        new = apply_contact_reviews(new, contacts_path)
     if new == page:
         print("進度頁：數字沒有變化")
         return

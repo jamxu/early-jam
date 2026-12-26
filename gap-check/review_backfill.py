@@ -11,6 +11,7 @@ from pathlib import Path
 
 from gapcheck.review import backfill, flagged_reviews, human_reviews, precision
 from gapcheck.risklabel import LABEL_FIELDS
+from gapcheck.sampling import split_reviews
 from progress_page import LABELS, _read_csv, load_reviews
 
 
@@ -48,7 +49,9 @@ def main() -> None:
         print(f"已回填 labels.csv（備份 {LABELS.name}.bak）")
     if unmatched:
         print(f"labels.csv 找不到 {len(unmatched)} 筆（網域＋標記日不符）：{', '.join(unmatched)}")
-    print(summary(precision(flagged_reviews(labels, reviews))))
+    full, sampled = split_reviews(labels, flagged_reviews(labels, reviews))  # 分層，和 /progress 第 04 節一致
+    print("全審（賭博、色情、違禁品以外）：" + summary(precision(full)))
+    print("抽樣估計（賭博、色情、違禁品）：" + summary(precision(sampled)))
 
 
 if __name__ == "__main__":

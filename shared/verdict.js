@@ -10,7 +10,7 @@ export const NEW_DOMAIN_DAYS = 30;
 
 export const labelFor = (score) => LABELS.find(([min]) => score >= min)[1];
 
-const PAGE_SCORES = { phishing: 55, shop_scam: 55, false_ad: 50, gambling: 50, adult: 45, gore: 40 };
+const PAGE_SCORES = { phishing: 55, shop_scam: 55, false_ad: 50, gambling: 50, illegal_goods: 50, adult: 45 };
 const LINKED_SCORE = 55; // homepage points at a target already in the official list
 const KIT_SCORE = 55; // homepage built from the same kit as a listed site
 

@@ -23,7 +23,7 @@ export const LABEL_TEXT = {
 // Page types Jam's rules assign (shared/pagecheck.js), stored as a listing's category.
 export const CATEGORY_TEXT = {
   shop_scam: "Scam shop", false_ad: "False health claims", gambling: "Gambling", adult: "Adult",
-  gore: "Graphic violence", phishing: "Brand phishing",
+  gore: "Graphic violence", phishing: "Brand phishing", illegal_goods: "Vapes and heated tobacco",
 };
 
 export const REASON_TEXT = {
@@ -35,6 +35,7 @@ export const REASON_TEXT = {
   page_gambling: "Page shows gambling content",
   page_adult: "Page shows adult content",
   page_gore: "Page mentions graphic violence",
+  page_illegal_goods: "Page sells vapes or heated tobacco, which cannot be sold online in Taiwan",
   page_phishing: "Page imitates a known brand and asks for passwords or card details",
   linked_listed: "Page links to a target already on scam lists",
   kit_match: "Page is built from the same scam kit as a listed site",

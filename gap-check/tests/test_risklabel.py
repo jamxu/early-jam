@@ -72,7 +72,6 @@ class TestLabel(unittest.TestCase):
         shop = ("shop_scam", ["cod", "order"])
         self.assertEqual(label("slot88.top", {"brand"}, set(), shop), ("shop_scam", "page", "medium"))
         self.assertEqual(label("x.top", set(), {"MALWARE"}, shop), ("malware", "safebrowsing", "high"))
-        self.assertEqual(label("x.top", set(), set(), ("gore", ["斬首"])), ("gore", "page", "low"))
 
     def test_name_score_alone_is_only_a_candidate(self):
         self.assertIsNone(label("poqma.yoga", {"tld=yoga", "len<=6"}, set()))
@@ -104,6 +103,12 @@ class TestPublicAndRow(unittest.TestCase):
         self.assertEqual((page["risk_type"], page["impersonates"]), ("gambling", ""))
         self.assertEqual((name["risk_type"], name["impersonates"]), ("gambling", ""))
         self.assertIn("brand=711", page["evidence"])
+
+    def test_vape_shops_do_not_impersonate(self):
+        row = make_row("711vape.com.tw", 5.0, {"brand"}, set(), "live", False, "2026-12-26",
+                       ("illegal_goods", ["relx", "煙彈"]))
+        self.assertEqual((row["risk_type"], row["impersonates"]), ("illegal_goods", ""))
+        self.assertIn("page=relx|煙彈", row["evidence"])
 
     def test_make_row_with_page(self):
         row = make_row("a.top", 5.0, set(), set(), "live", False, "2026-11-24", ("false_ad", ["根治", "無副作用"]))

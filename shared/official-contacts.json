@@ -195,9 +195,14 @@
       "org": "全家便利商店",
       "source": "user-confirmed 2026-12-04 (family.com.tw)",
       "keys": ["phone:+886225239588", "phone:+886800221363"]
+    },
+    {
+      "org": "Weebly (site builder)",
+      "source": "user-confirmed 2026-12-26 contact review: the site builder's own accounts, printed by its template footers (weebly.com)",
+      "keys": ["facebook:weebly", "instagram:weebly", "x:weebly"]
     }
   ],
-  "domains": [],
+  "domains": ["pagcor.ph"],
   "suffixes": [
     ".gov.tw",
     ".gov",

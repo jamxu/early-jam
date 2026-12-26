@@ -41,6 +41,9 @@ export async function homepage(host, fetchImpl = fetch, userAgent = undefined) {
   return "error" in first ? fetchPublicText(`http://${host}/`, options) : first;
 }
 
+// Links are judged off-site against the domain reached after redirects, not the one asked for.
+const finalHost = (url, host) => (URL.canParse(url) ? new URL(url).hostname : host);
+
 /**
  * Stage 2 (whitepaper §5.3, §5.7): deterministic score of one evidence bundle. No network access;
  * the same bundle, age and list state always give the same result.
@@ -57,7 +60,7 @@ export async function homepage(host, fetchImpl = fetch, userAgent = undefined) {
 export async function scorePage(domain, host, bundle,
   { model, ageDays = null, fetched = bundle?.status ?? null, linked = null, kit = null }) {
   const score = nameScore(domain, model.weights);
-  const hit = bundle ? phishingHit(bundle.text, host) ?? pageType(bundle.text) : null;
+  const hit = bundle ? phishingHit(bundle.text, host) ?? pageType(bundle.text, finalHost(bundle.url, host)) : null;
   const linkedListed = bundle && linked ? await listedLinkKeys(bundle, host, linked) : [];
   const fingerprint = bundle ? await skeletonHash(bundle.text, bundle.status) : null;
   const kitMatches = fingerprint && kit ? await kit.lookup(fingerprint, `domain:${host}`) : [];

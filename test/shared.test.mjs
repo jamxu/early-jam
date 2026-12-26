@@ -268,15 +268,48 @@ describe("pageType", () => {
     assert.equal(pageType("<p>限時搶購 立即購買</p><a href='https://line.me/x'>客服</a>"), null);
   });
 
+  test("a one-page shop selling vapes is illegal goods, not a scam shop", () => {
+    assert.deepEqual(pageType("<h1>RELX 悅刻 煙彈</h1><p>全館貨到付款</p><a href='https://line.me/x'>客服</a>"),
+      ["illegal_goods", ["relx", "悅刻", "煙彈"]]);
+    assert.deepEqual(pageType("<p>服飾 3C 電子煙 限時搶購 全館貨到付款</p>"), ["shop_scam", ["cod", "urgency"]]);
+    assert.equal(pageType("<p>電子煙危害健康，加熱菸、煙彈都有尼古丁</p>"), null);
+  });
+
+  test("graphic violence words are not a page type", () => {
+    assert.equal(pageType("<p>獵奇 斬首影片 血腥 虐殺 屍體</p>"), null);
+  });
+
+  test("false ad ignores text inside links to other sites", () => {
+    const link = (href) => `<p>假髮專賣</p><a href="${href}">根治落髮 無副作用</a>`;
+    assert.equal(pageType(link("https://other.com/x"), "a.tw"), null);
+    assert.equal(pageType(link("https://nota.tw/"), "a.tw"), null);
+    for (const href of ["/x", "#top", "https://www.a.tw/x", "//shop.a.tw/"]) {
+      assert.deepEqual(pageType(link(href), "a.tw"), ["false_ad", ["根治", "無副作用"]], href);
+    }
+    assert.ok(pageType(link("https://other.com/x")), "without a host every link counts");
+    assert.equal(pageType('<a href="https://o.com/">百家樂</a>', "a.tw")[0], "gambling");
+  });
+
   test("hostile 1 MB pages are processed in linear time", () => {
     // Quadratic backtracking on 1 MB takes minutes; the shared NAS runner has taken over 500 ms
     // for the linear case under load (2026-11-30), so the limit scales with a linear baseline.
     const limit = budgetMs(fastestMs(() => pageType("a ".repeat(500_000))), 2000);
-    for (const unit of ["<", "<script ", "<a", "</script x", "<style>"]) {
-      const page = unit.repeat(Math.ceil(1_000_000 / unit.length));
-      const ms = elapsedMs(() => pageType(page));
+    for (const unit of ["<", "<script ", "<a", "</script x", "<style>", "<a href='//o.com'>", " href="]) {
+      const page = `根治無副作用<a${unit.repeat(Math.ceil(1_000_000 / unit.length))}`;
+      const ms = elapsedMs(() => pageType(page, "a.tw"));
       assert.ok(ms < limit, `${JSON.stringify(unit)} took ${Math.round(ms)} ms, limit ${Math.round(limit)} ms`);
     }
+  });
+
+  test("hostile link targets are processed in linear time", () => {
+    const limit = budgetMs(fastestMs(() => pageType("a ".repeat(500_000))), 2000);
+    for (const [head, unit, tail] of [["//a", ".", "x"], ["x", "'", "y"], ["//a", ":1", "x"], ["", " ", "x"]]) {
+      const page = `根治無副作用<a href="${head}${unit.repeat(100_000)}${tail}">x</a>`;
+      const ms = elapsedMs(() => pageType(page, "a.tw"));
+      assert.ok(ms < limit, `${JSON.stringify(unit)} took ${Math.round(ms)} ms, limit ${Math.round(limit)} ms`);
+    }
+    const comments = `根治無副作用<a>${"<!-- ".repeat(200_000)}`;
+    assert.ok(elapsedMs(() => pageType(comments, "a.tw")) < limit);
   });
 
   test("tag handling matches the regex version on edge cases", () => {
@@ -364,6 +397,11 @@ describe("autoVerdict", () => {
     assert.equal(v.score, 59);
     assert.equal(v.label, "SUSPICIOUS");
     assert.deepEqual(v.reasons, ["name_pattern_strong", "page_shop_scam", "new_domain"]);
+  });
+
+  test("vape shops warn like gambling pages", () => {
+    assert.deepEqual(autoVerdict({ page: ["illegal_goods", ["relx", "煙彈"]] }),
+      { score: 50, label: "SUSPICIOUS", reasons: ["page_illegal_goods"] });
   });
 
   test("a link to a listed target is a signal of its own, still capped", () => {

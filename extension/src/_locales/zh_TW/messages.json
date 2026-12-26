@@ -252,6 +252,9 @@
   "reason_page_gore": {
     "message": "頁面提到血腥暴力"
   },
+  "reason_page_illegal_goods": {
+    "message": "頁面販售電子煙或加熱菸，在台灣不能網路販售"
+  },
   "reason_page_phishing": {
     "message": "頁面仿冒知名品牌，並要求輸入密碼或信用卡資料"
   },
