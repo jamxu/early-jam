@@ -252,6 +252,9 @@
   "reason_page_gore": {
     "message": "Page mentions graphic violence"
   },
+  "reason_page_illegal_goods": {
+    "message": "Page sells vapes or heated tobacco, which cannot be sold online in Taiwan"
+  },
   "reason_page_phishing": {
     "message": "Page imitates a known brand and asks for passwords or card details"
   },

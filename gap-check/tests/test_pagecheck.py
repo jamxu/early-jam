@@ -16,6 +16,7 @@ class TestHtmlText(unittest.TestCase):
         self.assertEqual(decode("貨到付款".encode("big5"), "big5"), "貨到付款")
         self.assertEqual(decode(b"\xff\xfeabc", None), "��abc")
         self.assertEqual(decode("abc".encode(), "no-such-charset"), "abc")
+        self.assertEqual(decode("貨到付款".encode(), "rot13"), "貨到付款")  # 查得到但不是文字編碼
 
 
 class TestPageType(unittest.TestCase):
@@ -44,6 +45,21 @@ class TestPageType(unittest.TestCase):
         self.assertIsNone(page_type("<p>限時優惠</p><a href='https://line.me/x'>加入LINE</a>"))
         self.assertIsNone(page_type("<p>限時搶購 立即購買</p><a href='https://line.me/x'>客服</a>"))
         self.assertEqual(page_type("<p>限時搶購 立即購買 根治 無副作用</p>"), ("false_ad", ["根治", "無副作用"]))
+
+    def test_vape_shop_is_illegal_goods(self):
+        # 2026-12-26：一頁式電商規則抓到的電子煙站，人工審核都改 illegal_goods（不算詐騙）
+        html = "<h1>RELX 悅刻 煙彈 現貨</h1><p>全館貨到付款</p><a href='https://line.me/x'>客服</a>"
+        self.assertEqual(page_type(html), ("illegal_goods", ["relx", "悅刻", "煙彈"]))
+        self.assertEqual(page_type("<p>加熱菸 電子菸 限時下殺 超商取貨付款</p>"), ("illegal_goods", ["加熱菸", "電子菸"]))
+
+    def test_one_vape_word_keeps_shop_scam(self):
+        # 一般假購物站的分類選單偶爾有一個電子煙字眼，要 2 個詞才改判
+        html = "<p>服飾 3C 電子煙 限時搶購 全館貨到付款</p>"
+        self.assertEqual(page_type(html), ("shop_scam", ["cod", "urgency"]))
+
+    def test_vape_words_without_shop_rule_are_not_flagged(self):
+        # 甲案：只改判一頁式電商命中的頁面，不新增偵測（popeir.com.tw 人工判 benign）
+        self.assertIsNone(page_type("<p>電子煙危害健康，加熱菸、煙彈都有尼古丁</p>"))
 
     def test_false_ad_needs_two_claims_and_ignores_spacing(self):
         self.assertEqual(page_type("<p>三天見效，100 % 有效，無副作用</p>"),
@@ -80,8 +96,33 @@ class TestPageType(unittest.TestCase):
         blob = "w8ziayllpzq6+e0cfdpsi7klsryeasadgv4c+hmvqbugbn9zyecnrjq+kyuej1lptaqng0afjnd++vpqporn6ivyncg5ietgy1yx2u"
         self.assertIsNone(page_type(f"<title>Lovely Robot — Art & Design</title><p>{blob}</p>"))
 
-    def test_gore(self):
-        self.assertEqual(page_type("<p>獵奇 斬首影片</p>"), ("gore", ["斬首", "獵奇"]))
+    def test_gore_words_are_not_flagged(self):
+        self.assertIsNone(page_type("<p>獵奇 斬首影片 血腥 虐殺 屍體</p>"))
+
+    def test_false_ad_ignores_text_inside_off_site_links(self):
+        link = "<p>假髮專賣</p><a class='x' href='{}'>根治落髮 無副作用</a><p>門市資訊</p>"
+        for href in ("https://other.com/x", "//other.com", "HTTP://user@Other.com:8080/a.tw", "https://nota.tw/"):
+            self.assertIsNone(page_type(link.format(href), host="a.tw"), href)
+        for href in ("/x", "x.html", "#top", "", "tel:02", "https://a.tw/x", "https://www.a.tw", "//shop.a.tw:443/x", "http://a.tw./"):
+            self.assertEqual(page_type(link.format(href), host="a.tw"), ("false_ad", ["根治", "無副作用"]), href)
+        self.assertIsNotNone(page_type(link.format("https://a.tw/"), host="www.shop.a.tw"))  # 上層網域也算站內
+        self.assertIsNotNone(page_type(link.format("https://other.com/x")))  # 沒給主機名稱時照算
+
+    def test_false_ad_keeps_text_around_off_site_links(self):
+        off = '<a href="https://o.com/">外站</a>'
+        self.assertIsNotNone(page_type(f"<p>根治</p>{off}<p>無副作用</p>", host="a.tw"))
+        self.assertIsNotNone(page_type('<a href="https://o.com/">根治 無副作用', host="a.tw"))  # 沒有結尾的連結照算
+        self.assertIsNotNone(page_type('<a href="https://o.com/">外站<a href="/x">根治 無副作用</a>', host="a.tw"))
+        self.assertIsNotNone(page_type('<a data-href="https://o.com/" href="/x">根治 無副作用</a>', host="a.tw"))
+        self.assertIsNotNone(page_type('<abbr href="https://o.com/">根治 無副作用</abbr>', host="a.tw"))
+        self.assertIsNotNone(page_type(f"<script>'<a href=\"https://o.com/\">'</script><p>根治 無副作用</p>{off}", host="a.tw"))
+
+    def test_commented_out_link_does_not_swallow_the_text_after_it(self):
+        html = '<!-- <a href="//o.com"> --><p>根治 無副作用</p><a href="/x">首頁</a>'
+        self.assertIsNotNone(page_type(html, host="a.tw"))
+
+    def test_off_site_links_still_count_for_other_rules(self):
+        self.assertEqual(page_type("<a href='https://o.com/'>百家樂 娛樂城</a>", host="a.tw")[0], "gambling")
 
     def test_keywords_inside_script_are_ignored(self):
         self.assertIsNone(page_type("<script>貨到付款 立即購買 根治 無副作用</script><p>Hello</p>"))
@@ -199,10 +240,11 @@ class TestCivilSocietyBrands(unittest.TestCase):
 class TestMalformedPagesStayFast(unittest.TestCase):
     """抓取上限 1MB：大量沒有結尾的標籤不能讓頁面規則二次方變慢、拖住每日排程。"""
     PAGES = {"沒結尾的 script": "<script " * 125_000, "沒結尾的標籤": "<a " * 330_000,
-             "沒結尾的 title": "<title " * 140_000}
+             "沒結尾的 title": "<title " * 140_000,
+             "大量站外連結": "根治無副作用" + "<a href='//o.com'>" * 55_000, "沒結尾的註解": "根治無副作用<a>" + "<!-- " * 200_000, "href 沒有值": "根治無副作用<a" + " href=" * 160_000 + ">"}
 
     def test_every_page_check_finishes_quickly(self):
-        checks = (page_signals, page_type, is_placeholder, html_text, lambda h: same_site_links(h, "x.top", 10),
+        checks = (page_signals, lambda h: page_type(h, host="x.top"), is_placeholder, html_text, lambda h: same_site_links(h, "x.top", 10),
                   lambda h: phishing_hit(h, "x.top"), lambda h: site_evidence(h, [], "x.top"))
         for name, html in self.PAGES.items():
             start = time.monotonic()
@@ -286,6 +328,11 @@ class TestSameSiteLinks(unittest.TestCase):
         html = "".join(f'<a href="/p{i}">x</a>' for i in range(20))
         self.assertEqual(len(same_site_links(html, "a.top", 10)), 10)
 
+    def test_malformed_links_are_skipped(self):
+        for bad in ("http://[bad", "//[x]y/", "http://a]b/", "http://\u2100.top/x"):
+            html = f'<a href="{bad}">x</a><a href="/ok">ok</a>'
+            self.assertEqual(same_site_links(html, "a.top", 10), ["http://a.top/ok"], bad)
+
     def test_link_from_www_homepage(self):
         self.assertEqual(same_site_links('<a href="http://a.top/x">x</a>', "www.a.top", 10), ["http://a.top/x"])
 
@@ -302,6 +349,19 @@ class TestSiteEvidence(unittest.TestCase):
         self.assertEqual(page_type(guide)[0], "shop_scam")
         no_cod = "<p>限時搶購 立即購買 今天下單明天到貨，新品上市歡迎選購</p><a href='https://line.me/x'>客服</a>"
         self.assertIsNone(site_evidence(REAL_PAGE, [("http://a.top/buy", no_cod)]).hit)
+
+    def test_false_ad_links_are_judged_by_each_pages_final_domain(self):
+        ad = REAL_PAGE + '<a href="https://b.top/x">根治 無副作用</a>'
+        self.assertIsNone(site_evidence(ad, [], "a.top").hit)
+        self.assertEqual(site_evidence(ad, [], "a.top", {"": "https://www.b.top/"}).hit[0], "false_ad")
+        sub = [("http://a.top/p", ad)]
+        self.assertIsNone(site_evidence(REAL_PAGE, sub, "a.top", {"": "https://b.top/"}).hit)
+        self.assertEqual(site_evidence(REAL_PAGE, sub, "a.top", {"http://a.top/p": "https://b.top/p"}).hit_url, "http://a.top/p")
+
+    def test_phishing_is_judged_by_the_original_domain(self):
+        login = '<title>蝦皮購物 - 會員登入</title><p>歡迎回來，請登入您的帳號</p><input type="password">'
+        self.assertIsNone(site_evidence(login, [], "shopee.tw", {"": "https://x.top/"}).hit)
+        self.assertEqual(site_evidence(login, [], "x.top", {"": "https://shopee.tw/"}).hit[0], "phishing")
 
     def test_homepage_hit_wins(self):
         home = REAL_PAGE + "<p>線上娛樂城 真人百家樂</p>"

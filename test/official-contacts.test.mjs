@@ -17,11 +17,14 @@ describe("impersonated organisations' real hotlines", () => {
   });
 });
 
+const SOCIAL_HOSTS = { facebook: "www.facebook.com", instagram: "www.instagram.com", x: "x.com" };
+
 describe("official-contacts.json entries", () => {
   test("every key is canonical: phones as normalizePhone gives them, LINE ids as parseTarget gives them", () => {
     for (const key of allKeys) {
       const [kind, value] = [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
       if (kind === "phone") assert.equal(`phone:${normalizePhone(value)}`, key, key);
+      else if (SOCIAL_HOSTS[kind]) assert.equal(parseTarget(`https://${SOCIAL_HOSTS[kind]}/${value}`).key, key, key);
       else assert.equal(parseTarget(`https://line.me/R/ti/p/@${value}`).key, key, key);
     }
   });
