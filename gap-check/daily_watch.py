@@ -114,23 +114,35 @@ def dns_status(hosts: List[str]) -> List[str]:
     return [classify(p[0], p[1], block) if p else "error" for p in pairs]
 
 
-def fetch_url(url: str, ua: str = USER_AGENT) -> Optional[str]:
-    """只抓 HTML：不執行 JavaScript、不載入其他資源；失敗視為無內容。"""
+def fetch_url(url: str, ua: str = USER_AGENT) -> Optional[Tuple[str, str]]:
+    """（HTML, 轉址後的最終網址）。只抓 HTML：不執行 JavaScript、不載入其他資源；失敗視為無內容。"""
     req = urllib.request.Request(url, headers={"User-Agent": ua})
     try:
         with urllib.request.urlopen(req, timeout=PAGE_TIMEOUT) as resp:
-            return decode(resp.read(PAGE_MAX_BYTES), resp.headers.get_content_charset())
-    except (OSError, ValueError, http.client.HTTPException):
+            return decode(resp.read(PAGE_MAX_BYTES), resp.headers.get_content_charset()), resp.geturl()
+    except (OSError, ValueError, OverflowError, http.client.HTTPException):
         return None
 
 
 def fetch_variant(host: str, ua: str, start: str = "") -> PageEvidence:
-    """首頁（或 start 指定的網址）有實際內容時，再依序抓最多 MAX_SUBPAGES 個同網域連結頁面。"""
-    home = fetch_url(start or f"http://{host}/", ua)
-    if not home:
+    """抓取並判斷一個網站；頁面內容無法解析時視為無內容並記到 stderr，不讓一個網站中斷整批。"""
+    try:
+        return _fetch_variant(host, ua, start)
+    except (ValueError, LookupError, ArithmeticError) as e:
+        print(f"{host}：頁面無法解析，略過（{type(e).__name__}: {str(e)[:100]}）", file=sys.stderr)
         return NO_PAGE
+
+
+def _fetch_variant(host: str, ua: str, start: str) -> PageEvidence:
+    """首頁（或 start 指定的網址）有實際內容時，再依序抓最多 MAX_SUBPAGES 個同網域連結頁面。"""
+    first = fetch_url(start or f"http://{host}/", ua)
+    if not first or not first[0]:
+        return NO_PAGE
+    home, home_url = first
     links = [] if is_placeholder(home) else same_site_links(home, host, MAX_SUBPAGES)
-    return site_evidence(home, [(u, fetch_url(u, ua)) for u in links], host)
+    fetched = {u: page for u in links if (page := fetch_url(u, ua))}
+    final_urls = {"": home_url, **{u: final for u, (_, final) in fetched.items()}}
+    return site_evidence(home, [(u, html) for u, (html, _) in fetched.items()], host, final_urls)
 
 
 def _strength(pg: PageEvidence) -> Tuple[bool, bool]:

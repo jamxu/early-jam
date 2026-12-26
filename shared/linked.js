@@ -6,7 +6,7 @@
 // normal page links to them.
 
 import { dropBlocks, htmlText } from "./pagecheck.js";
-import { EMAIL, normalizePhone, parseTarget, URL_TYPE } from "./canonical.js";
+import { EMAIL, MESSAGING_ID, normalizePhone, parseTarget, URL_TYPE } from "./canonical.js";
 import { sha256Hex } from "./hash.js";
 import { AUTO_CAP } from "./verdict.js";
 import { isStrongListing } from "./listing.js";
@@ -228,6 +228,14 @@ const FREE_MAIL = new Set(["gmail.com", "googlemail.com", "yahoo.com", "yahoo.co
 const brandMailbox = (parsed, popular) =>
   parsed.type === EMAIL && popular.has(registrable(parsed)) && !FREE_MAIL.has(registrable(parsed));
 
+// Values that are not anyone's contact (2026-12-26 contact review): link IDs with no letter or digit or
+// one character repeated (line.me/ti/p/&, …/xxxx), and North American 555-0100–0199 numbers, reserved for fiction.
+const FICTIONAL_PHONE = /^phone:\+1\d{3}55501\d{2}$/;
+const placeholderId = (key) => { const id = key.slice(key.indexOf(":") + 1); return !/[\p{L}\p{N}]/u.test(id) || /^(.)\1+$/u.test(id); };
+
+/** A placeholder or a fictional number rather than a real contact. */
+export const isPlaceholder = (t) => FICTIONAL_PHONE.test(t.key) || (t.type === MESSAGING_ID && placeholderId(t.key));
+
 /** The page's own domain is not a contact, nor a popular brand's mailbox. */
 const keepContact = (parsed, own, popular) => !("error" in parsed) && parsed.type !== URL_TYPE
   && registrable(parsed) !== own && !brandMailbox(parsed, popular);
@@ -244,7 +252,7 @@ export function pageContacts(page, pageHost, popular) {
   for (const parsed of contactInputs(page.text).map((i) => parseTarget(i))) {
     if (keepContact(parsed, own, popular) && !byKey.has(parsed.key)) byKey.set(parsed.key, parsed);
   }
-  return [...byKey.values()].slice(0, MAX_LINKED).map(({ key, type, lookupKeys }) => ({ key, type, lookupKeys }));
+  return [...byKey.values()].filter((t) => !isPlaceholder(t)).slice(0, MAX_LINKED).map(({ key, type, lookupKeys }) => ({ key, type, lookupKeys }));
 }
 
 /**

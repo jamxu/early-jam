@@ -12,7 +12,11 @@ const SHOP_SIGNALS = {
 const SHOP_MIN = 2;
 // One group must be cash on delivery: LINE, "buy now" and countdowns are common on ordinary shops too.
 const SHOP_REQUIRED = "cod";
-const AD_CLAIMS = ["根治", "100%有效", "百分百有效", "天見效", "無副作用", "永不復發", "醫師推薦", "藥到病除", "立即見效"];
+// A one-page shop with two or more vape words is illegal goods, not a scam shop (reviewers retyped all 22 such sites).
+const VAPE_TERMS = ["電子煙", "電子菸", "煙彈", "菸彈", "加熱菸", "加熱煙", "霧化彈", "悅刻", "relx"];
+const VAPE_MIN = 2;
+const AD_CLAIMS = ["根治", "100%有效", "百分百有效", "天見效", "無副作用", "永不復發", "醫師推薦", "藥到病除", "立即見效",
+  "威而鋼", "犀利士", "必利勁"]; // prescription drugs sold online count as false ads too
 const AD_MIN = 2;
 const PAGE_GAMBLING = ["สล็อต", "คาสิโน", "บาคาร่า", "老虎机", "老虎機", "百家乐", "百家樂", "娱乐城", "娛樂城",
   "真人荷官", "casino", "kiss918", "togel", "sbobet", "baccarat"];
@@ -21,7 +25,6 @@ const GAMBLING_WEAK = ["casino", "baccarat"];
 const GAMBLING_MIN_WEAK = 2;
 const PAGE_ADULT = ["色情", "无码", "無碼", "黄片", "黃片", "av女优", "av女優", "18禁", "成人影片", "成人视频",
   "成人直播", "裸聊", "porn", "hentai", "bokep"];
-const GORE_TERMS = ["血腥", "斬首", "虐殺", "屍體", "獵奇"];
 // Pages are attacker-controlled, so tag handling is a linear scan rather than the
 // backtracking regexes of the Python version (same results on well-formed pages).
 const BLOCKS = ["script", "style", "noscript"];
@@ -123,14 +126,79 @@ function gamblingHits(text) {
   return specific || hits.length >= GAMBLING_MIN_WEAK ? hits : [];
 }
 
-/** [riskType, matchedSignals] or null. Priority: shop scam > false ad > gambling > adult > gore. */
-export function pageType(html) {
+function shopHit(shop, text) {
+  const vape = found(VAPE_TERMS, text);
+  return vape.length >= VAPE_MIN ? ["illegal_goods", vape] : ["shop_scam", shop];
+}
+
+// Links to other sites: the page is cut at every <a and </a and each piece is searched on its own,
+// which stays linear. Hosts are parsed by hand so the result matches the Python version exactly.
+const ANCHOR = /<(\/?)a(?=[\t\n\f\r >/])/gi;
+const HREF = /[\t\n\f\r ]href[\t\n\f\r ]*=[\t\n\f\r ]*(?:"([^"]*)"|'([^']*)'|([^\t\n\f\r >]+))/i;
+const ABSOLUTE = /^ *(?:https?:)?[/\\]{2,}([^/\\?# ]*)/i;
+const NON_ASCII = /[^\x00-\x7f]/;
+const bareHost = (host) => host.toLowerCase().replace(/\.$/, "").replace(/^www\./, "");
+
+/** Host a link leads to, without user, port and www; "" for relative links, tel: and the like. */
+function linkHost(href) {
+  const m = ABSOLUTE.exec(unescapeHtml(href).replace(/[\t\r\n]/g, ""));
+  return m ? bareHost(m[1].slice(m[1].lastIndexOf("@") + 1).replace(/:[0-9]*$/, "")) : "";
+}
+
+/** The same domain, its parents and its subdomains are on-site; so are non-ASCII hosts, which cannot be compared with punycode. */
+function isOffSite(anchor, host) {
+  const m = HREF.exec(anchor.slice(0, anchor.indexOf(">") + 1));
+  const target = m ? linkHost(m[1] ?? m[2] ?? m[3]) : "";
+  const own = bareHost(host);
+  return target !== "" && !NON_ASCII.test(target) && !onDomain(target, own) && !onDomain(own, target);
+}
+
+/** Tags inside comments are not links: blank their "<" but keep the text. Unclosed comments stay as they are. */
+function muteComments(html) {
+  let out = "";
+  let from = 0;
+  for (let start = html.indexOf("<!--"); start !== -1; start = html.indexOf("<!--", from)) {
+    const end = html.indexOf("-->", start + 2);
+    if (end === -1) break;
+    out += html.slice(from, start) + html.slice(start, end).replaceAll("<", " ");
+    from = end;
+  }
+  return out + html.slice(from);
+}
+
+/** Remove links to other sites with their text. A last link that is never closed stays. */
+function dropOffSiteLinks(html, host) {
+  const kept = muteComments(dropBlocks(html));
+  const marks = [...kept.matchAll(ANCHOR)];
+  let out = "";
+  let from = 0;
+  for (let i = 0; i + 1 < marks.length; i++) {
+    const [start, end] = [marks[i].index, marks[i + 1].index];
+    if (marks[i][1] || !isOffSite(kept.slice(start, end), host)) continue;
+    out += `${kept.slice(from, start)} `;
+    from = end;
+  }
+  return out + kept.slice(from);
+}
+
+/** Health claims; with a host, text inside links to other sites is not this site's claim. */
+function adClaims(html, text, host) {
+  const claims = found(AD_CLAIMS, text);
+  return claims.length < AD_MIN || !host ? claims : found(AD_CLAIMS, compact(dropOffSiteLinks(html, host)));
+}
+
+/**
+ * [riskType, matchedSignals] or null. Priority: shop scam (vapes: illegal goods) > false ad > gambling > adult.
+ * @param {string} html
+ * @param {string} [host] host the page was finally served from, after redirects
+ */
+export function pageType(html, host = "") {
   const text = compact(html);
   const shop = Object.keys(SHOP_SIGNALS).filter((k) => SHOP_SIGNALS[k].some((w) => text.includes(w))).sort();
-  if (shop.length >= SHOP_MIN && shop.includes(SHOP_REQUIRED)) return ["shop_scam", shop];
-  const claims = found(AD_CLAIMS, text);
+  if (shop.length >= SHOP_MIN && shop.includes(SHOP_REQUIRED)) return shopHit(shop, text);
+  const claims = adClaims(html, text, host);
   if (claims.length >= AD_MIN) return ["false_ad", claims];
-  const checks = [["gambling", gamblingHits], ["adult", (t) => found(PAGE_ADULT, t)], ["gore", (t) => found(GORE_TERMS, t)]];
+  const checks = [["gambling", gamblingHits], ["adult", (t) => found(PAGE_ADULT, t)]];
   for (const [risk, match] of checks) {
     const hits = match(text);
     if (hits.length) return [risk, hits];

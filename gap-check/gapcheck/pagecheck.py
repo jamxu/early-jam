@@ -1,10 +1,10 @@
-"""第二階段：用首頁 HTML 文字（不執行 JavaScript）判斷品牌釣魚、一頁式電商、廣告不實、博弈、色情、血腥。"""
-import codecs
+"""第二階段：用首頁 HTML 文字（不執行 JavaScript）判斷品牌釣魚、一頁式電商、廣告不實、博弈、色情。"""
 import html as htmllib
 import json
 import re
 from pathlib import Path
-from typing import List, NamedTuple, Optional, Sequence, Tuple
+from types import MappingProxyType
+from typing import List, Mapping, NamedTuple, Optional, Sequence, Tuple
 from urllib.parse import urldefrag, urljoin, urlsplit
 
 PageHit = Tuple[str, List[str]]  # (risk_type, 命中的特徵)
@@ -32,6 +32,9 @@ SHOP_SIGNALS = {
 SHOP_MIN = 2
 SHOP_REQUIRED = "cod"
 SUBPAGE_SHOP_MIN = 3  # 子頁面（購物須知、聯絡我們）本來就常寫付款與聯絡方式
+# 電子煙、加熱菸：一頁式電商命中且有 2 個以上這類詞時改判違禁品（2026-12-26，已審 22 筆電子煙站都改判、真詐騙 0 筆受影響）
+VAPE_TERMS = ("電子煙", "電子菸", "煙彈", "菸彈", "加熱菸", "加熱煙", "霧化彈", "悅刻", "relx")
+VAPE_MIN = 2
 # 否定說法（「不提供貨到付款」）與檢舉選項（「pornographic materials」）比對前先移除
 NEGATED = re.compile(r"(不提供|不接受|不支援|不支持|暫不提供|沒有|没有|無法)(貨到付款|取貨付款|貨到付現)|pornograph")
 # 廣告不實：療效誇大用語，至少 2 個
@@ -47,8 +50,6 @@ GAMBLING_WEAK = ("casino", "baccarat")
 GAMBLING_MIN_WEAK = 2
 PAGE_ADULT = ("色情", "无码", "無碼", "黄片", "黃片", "av女优", "av女優", "18禁", "成人影片", "成人视频",
               "成人直播", "裸聊", "porn", "hentai", "bokep")
-# 血腥：文字只是弱訊號（多數血腥內容是圖片）
-GORE_TERMS = ("血腥", "斬首", "虐殺", "屍體", "獵奇")
 # 無效頁面：去空白、轉小寫後比對（含連結網址）；一律不算證據。清單與 shared/fingerprint.js 共用
 _PLACEHOLDER_FILE = Path(__file__).resolve().parents[2] / "shared" / "placeholder-signs.json"
 PLACEHOLDER_SIGNS = tuple(json.loads(_PLACEHOLDER_FILE.read_text(encoding="utf-8"))["signs"])
@@ -70,14 +71,19 @@ MIN_CONTENT_CHARS = 20  # 可見文字少於此數（去空白後）視為空白
 BLOCK_OPEN = re.compile(r"<(script|style|noscript)\b", re.I)
 BLOCK_CLOSE = {n: re.compile(rf"</{n}\s*>", re.I) for n in ("script", "style", "noscript")}
 TAG = re.compile(r"<[^>]+>")
+# 站外連結：以 <a、</a 切段，只在段內找標籤結尾，維持線性；網址自行解析，與 shared/pagecheck.js 結果一致
+ANCHOR = re.compile(r"<(/?)a(?=[\t\n\f\r >/])", re.I | re.A)
+HREF = re.compile(r"""[\t\n\f\r ]href[\t\n\f\r ]*=[\t\n\f\r ]*(?:"([^"]*)"|'([^']*)'|([^\t\n\f\r >]+))""", re.I | re.A)
+ABSOLUTE = re.compile(r" *(?:https?:)?[/\\]{2,}([^/\\?# ]*)", re.I | re.A)
+# 只解 shared/pagecheck.js 也認得的實體，兩邊判斷才會相同；認不得的網址算站內
+ENTITY = re.compile(r"&(?:#[xX][0-9a-fA-F]+|#[0-9]+|amp|lt|gt|quot|apos|nbsp);")
 
 
 def decode(data: bytes, charset: Optional[str]) -> str:
     try:
-        codecs.lookup(charset or "utf-8")
-    except LookupError:
-        charset = None
-    return data.decode(charset or "utf-8", errors="replace")
+        return data.decode(charset or "utf-8", errors="replace")
+    except LookupError:  # 不存在，或不是文字編碼（rot13、base64）
+        return data.decode("utf-8", errors="replace")
 
 
 def drop_blocks(html: str) -> str:
@@ -133,16 +139,60 @@ def _gambling(text: str) -> List[str]:
     return hits if specific or len(hits) >= GAMBLING_MIN_WEAK else []
 
 
-def page_type(html: str, shop_min: int = SHOP_MIN) -> Optional[PageHit]:
-    """優先序：一頁式電商 > 廣告不實 > 博弈 > 色情 > 血腥。"""
+def _link_host(href: str) -> str:
+    """連結的主機名稱（小寫、去掉帳號、連接埠、www）；相對網址、tel: 等不換網站的連結為空字串。"""
+    url = ENTITY.sub(lambda e: htmllib.unescape(e.group()), href)
+    m = ABSOLUTE.match(re.sub(r"[\t\r\n]", "", url))
+    return _bare(re.sub(r":[0-9]*$", "", m.group(1).rpartition("@")[2]).removesuffix(".")) if m else ""
+
+
+def _off_site(anchor: str, host: str) -> bool:
+    """這段 <a …> 連到別的網站；同網域（不計 www）、上下層網域算站內，中文網域無法和 punycode 比對，也算站內。"""
+    m = HREF.search(anchor[:anchor.find(">") + 1])
+    target, own = _link_host(m.group(1) or m.group(2) or m.group(3) or "") if m else "", _bare(host.removesuffix("."))
+    return bool(target) and target.isascii() and not (_on_domain(target, own) or _on_domain(own, target))
+
+
+def _mute_comments(html: str) -> str:
+    """註解裡的標籤不是連結：把註解中的 < 換成空白，文字照留。沒有結尾的註解保留原樣。"""
+    out, pos = [], 0
+    while (start := html.find("<!--", pos)) != -1 and (end := html.find("-->", start + 2)) != -1:
+        out += [html[pos:start], html[start:end].replace("<", " ")]
+        pos = end
+    return "".join(out + [html[pos:]])
+
+
+def drop_off_site_links(html: str, host: str) -> str:
+    """去掉連到別的網站的連結（含連結文字）；最後一個沒有結尾的連結保留。"""
+    html = _mute_comments(drop_blocks(html))
+    marks = list(ANCHOR.finditer(html))
+    out, pos = [], 0
+    for m, after in zip(marks, marks[1:]):
+        if not m.group(1) and _off_site(html[m.start():after.start()], host):
+            out += [html[pos:m.start()], " "]
+            pos = after.start()
+    return "".join(out + [html[pos:]])
+
+
+def _ad_claims(html: str, text: str, host: str) -> List[str]:
+    """療效用語；有主機名稱時不計站外連結的文字（別人網站的標題不是這一站的宣稱）。"""
+    claims = _found(AD_CLAIMS, text)
+    if len(claims) < AD_MIN or not host:
+        return claims
+    return _found(AD_CLAIMS, _compact(drop_off_site_links(html, host)))
+
+
+def page_type(html: str, shop_min: int = SHOP_MIN, host: str = "") -> Optional[PageHit]:
+    """優先序：一頁式電商（電子煙改判違禁品）> 廣告不實 > 博弈 > 色情。host：轉址後的最終主機名稱。"""
     text = _compact(html)
-    shop, claims = _shop(text), _found(AD_CLAIMS, text)
+    shop = _shop(text)
     if len(shop) >= shop_min and SHOP_REQUIRED in shop:
-        return "shop_scam", shop
+        vape = _found(VAPE_TERMS, text)
+        return ("illegal_goods", vape) if len(vape) >= VAPE_MIN else ("shop_scam", shop)
+    claims = _ad_claims(html, text, host)
     if len(claims) >= AD_MIN:
         return "false_ad", claims
-    checks = (("gambling", _gambling), ("adult", lambda t: _found(PAGE_ADULT, t)),
-              ("gore", lambda t: _found(GORE_TERMS, t)))
+    checks = (("gambling", _gambling), ("adult", lambda t: _found(PAGE_ADULT, t)))
     for risk, match in checks:
         hits = match(text)
         if hits:
@@ -155,18 +205,25 @@ def page_evidence(html: str) -> PageEvidence:
     return site_evidence(html, [])
 
 
-def site_evidence(home: str, subpages: Sequence[Tuple[str, Optional[str]]], host: str = "") -> PageEvidence:
+def site_evidence(home: str, subpages: Sequence[Tuple[str, Optional[str]]], host: str = "",
+                  final_urls: Mapping[str, str] = MappingProxyType({})) -> PageEvidence:
     """首頁＋同網域子頁面 (網址, HTML)：頁面規則首頁優先、再依序看子頁面；可疑訊號取聯集。
-    有 host 時首頁先比對品牌釣魚（需要網域判斷是否為官方網站）。"""
+    有 host 時首頁先比對品牌釣魚（需要網域判斷是否為官方網站）。
+    final_urls：各頁（首頁為 ""）轉址後的網址，不實廣告規則用來判斷連結是否站外；沒有就用 host。"""
     if is_placeholder(home):
         return NO_PAGE
     pages = [("", home)] + [(u, h) for u, h in subpages if h and not is_placeholder(h)]
     phish = phishing_hit(home, host) if host else None
-    hits = ((u, phish if not u and phish else page_type(h, SUBPAGE_SHOP_MIN if u else SHOP_MIN)) for u, h in pages)
+    hits = ((u, phish if not u and phish else page_type(h, SUBPAGE_SHOP_MIN if u else SHOP_MIN, _final_host(final_urls.get(u, ""), host)))
+            for u, h in pages)
     hit_url, hit = next(((u, t) for u, t in hits if t), ("", None))
     signals = sorted({sig for _, h in pages for sig in page_signals(h)})
     words = tuple(dict.fromkeys(f"{w}@{_word_path(u)}" for u, h in pages for w in signal_words(h)))
     return PageEvidence(hit, True, signals, hit_url, signal_words=words)
+
+
+def _final_host(url: str, host: str) -> str:
+    return urlsplit(url).hostname or host
 
 
 def _word_path(url: str) -> str:
@@ -181,9 +238,12 @@ def _bare(host: str) -> str:
 
 
 def _page_url(href: str, host: str) -> Optional[str]:
-    """同網域、非首頁、非資源檔的網址（去掉 #）；其他回傳 None。"""
-    url = urldefrag(urljoin(f"http://{host}/", href.strip()))[0]
-    parts = urlsplit(url)
+    """同網域、非首頁、非資源檔的網址（去掉 #）；其他（含 http://[bad 這類無法解析的）回傳 None。"""
+    try:
+        url = urldefrag(urljoin(f"http://{host}/", href.strip()))[0]
+        parts = urlsplit(url)
+    except ValueError:
+        return None
     if parts.scheme not in ("http", "https") or _bare(parts.hostname or "") != _bare(host):
         return None
     if parts.path in ("", "/") and not parts.query or parts.path.lower().endswith(ASSET_EXT):

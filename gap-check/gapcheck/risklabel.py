@@ -24,7 +24,7 @@ IMPERSONATION = {
     "post": SHIP, "hct": SHIP, "tcat": SHIP, "ups": SHIP, "tax": GOV, "nhi": GOV, "moi": GOV, "mof": GOV,
     "gov": GOV,
 }
-NO_IMPERSONATION = {"gambling", "adult"}  # 名稱裡的品牌字（如泰國博弈站的 711）只是巧合
+NO_IMPERSONATION = {"gambling", "adult", "illegal_goods"}  # 名稱裡的品牌字（如泰國博弈站的 711）只是巧合
 FRAUD_FEATURES = {"brand", "com_tw_imitation", "tw_token", "gov"}
 SB_TYPES = (("SOCIAL_ENGINEERING", "phishing"), ("MALWARE", "malware"),
             ("UNWANTED_SOFTWARE", "malware"), ("POTENTIALLY_HARMFUL_APPLICATION", "malware"))
@@ -76,7 +76,7 @@ def label(domain: str, feats: AbstractSet[str], threats: AbstractSet[str],
     if sb_type(threats):
         return sb_type(threats), "safebrowsing", "high"
     if page:
-        return page[0], "page", "low" if page[0] == "gore" else "medium"
+        return page[0], "page", "medium"
     if not signals:
         return None
     if content_type(domain):

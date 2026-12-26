@@ -2,7 +2,7 @@
 import unittest
 
 from progress_page import (assign, build_stats, check, input_paths, stats_from_reg_days, render_lead_rows, render_note, render_rows, replace_between,
-                           apply_chart, apply_commitment, apply_ct_lead, apply_store_users, apply_exposure, apply_lead, apply_unblocked, apply_precision, apply_recall, render_precision_row, update_lead_rows, update_page)
+                           apply_chart, apply_commitment, apply_contact_reviews, apply_ct_lead, apply_store_users, apply_exposure, apply_lead, apply_unblocked, apply_precision, apply_recall, render_precision_row, update_lead_rows, update_page)
 
 DAYS = {"2026-11-19": {"a.top", "b.top", "x.top"}, "2026-11-23": {"c.top", "x.top"}}
 
@@ -184,6 +184,20 @@ class TestLeadRows(unittest.TestCase):
         self.assertIn("<!-- auto:findings-date -->2026-12-02", out)
         self.assertNotIn(">old<", out)
 
+    def test_answer_precision_uses_the_flagged_types_like_section_04(self):
+        # 標成 fraud、審核改 gambling 的站：頭條卡和第 04 節第 1 列都依標記當時的類型算進全審層
+        import tempfile
+        from gapcheck.review import corrected_labels
+        labels = [row("f.top", "fraud", "2026-11-28"), row("p.top", "phishing", "2026-11-28")]
+        reviews = [{"domain": "f.top", "detected_at": "2026-11-28", "verdict": "risky", "reviewed_by": "jamxu",
+                    "reviewed_at": "2026-12-01", "risk_type": "gambling"},
+                   {"domain": "p.top", "detected_at": "2026-11-28", "verdict": "benign", "reviewed_by": "jamxu",
+                    "reviewed_at": "2026-12-01", "risk_type": ""}]
+        with tempfile.TemporaryDirectory() as d:
+            out = apply_lead(self.PAGE, corrected_labels(labels, reviews), [], self._good_lead(d), reviews,
+                             "2026-12-02", flagged=labels)
+        self.assertIn("People confirmed 1 of 2 reviewed flags as risky", out)
+
     def test_lead_file_latest_dates_mark_a_stale_list_as_waiting(self):
         import tempfile
         from pathlib import Path
@@ -228,6 +242,47 @@ class TestPrecisionRow(unittest.TestCase):
         below = render_precision_row({"n": 50, "risky": 37, "unsure": 0, "precision": 0.74, "lower": 0.605})
         self.assertIn('<span class="pill run">Met</span>', met)
         self.assertIn('<span class="pill wait">Below target</span>', below)
+
+    def test_scam_share_is_shown_next_to_the_risky_share(self):
+        html = render_precision_row({"n": 50, "risky": 45, "unsure": 0, "precision": 0.9, "lower": 0.786}, scams=20)
+        self.assertIn("20 of the 45 risky ones still scam types after review (44%)", html)
+
+
+class TestSampledPrecision(unittest.TestCase):
+    """批次 L：賭博、色情、違禁品抽樣審核，精確率分層計算、合計加權（2026-12-26）。"""
+    LABELS = [row("f.top", "fraud", "2026-12-20"), row("p.top", "phishing", "2026-12-20")] + \
+        [row(f"g{i}.top", "gambling", "2026-12-20") for i in range(8)]
+
+    @staticmethod
+    def review(domain, verdict, risk_type=""):
+        return {"domain": domain, "detected_at": "2026-12-20", "verdict": verdict, "reviewed_by": "jamxu",
+                "reviewed_at": "2026-12-26", "risk_type": risk_type}
+
+    def rows(self, reviews):
+        from progress_page import render_precision_rows
+        return render_precision_rows(self.LABELS, reviews)
+
+    def test_main_row_counts_only_flags_reviewed_in_full(self):
+        html = self.rows([self.review("f.top", "risky"), self.review("p.top", "benign"), self.review("g0.top", "risky")])
+        main = html.split("</tr>")[0]
+        self.assertIn("(1 of 2)", main)
+        self.assertIn("1 of the 1 risky ones still scam types after review", main)
+
+    def test_sampled_row_is_labelled_an_estimate(self):
+        html = self.rows([self.review("f.top", "risky"), self.review("g0.top", "risky"), self.review("g1.top", "benign")])
+        sampled = html.split("</tr>")[1]
+        self.assertIn("random sample", sampled)
+        self.assertIn("50% so far, 95% lower bound", sampled)
+        self.assertIn("(1 of 2 sampled from 8 flags)", sampled)
+
+    def test_total_is_weighted_by_flag_counts_not_added_up(self):
+        html = self.rows([self.review("f.top", "risky"), self.review("p.top", "benign"), self.review("g0.top", "risky")])
+        total = html.split("</tr>")[2]
+        self.assertIn("90%", total)  # (2 × 50% + 8 × 100%) / 10；直接相加會是 2/3
+
+    def test_nothing_sampled_yet_waits(self):
+        html = self.rows([self.review("f.top", "risky")])
+        self.assertIn("none of the 8 flags sampled yet", html.split("</tr>")[1])
 
     def test_broken_review_file_skips_only_the_precision_row(self):
         import tempfile
@@ -474,6 +529,48 @@ class TestStoreUsers(unittest.TestCase):
         self.assertEqual(apply_store_users(self.PAGE, self.path(None)), self.PAGE)
         self.assertEqual(apply_store_users(self.PAGE, self.path("{not json")), self.PAGE)
         self.assertEqual(apply_store_users(self.PAGE, self.path({"users": "1"})), self.PAGE)
+
+
+class TestContactReviews(unittest.TestCase):
+    """第 04 節聯絡方式誤標率（批次 J）：讀 tools/contact-review.mjs stats 的 JSON；達標前不進擴充功能。"""
+    PAGE = "a<!-- auto:contact-review-row -->old<!-- /auto:contact-review-row -->b"
+
+    def path(self, payload):
+        import json
+        import tempfile
+        from pathlib import Path
+        p = Path(tempfile.mkdtemp()) / "contacts.json"
+        if payload is not None:
+            p.write_text(payload if isinstance(payload, str) else json.dumps(payload))
+        return p
+
+    def stats(self, correct, wrong, unsure=0, listed=33):
+        return {"checked": "2026-12-26", "listed": listed, "reviewed": correct + wrong + unsure,
+                "correct": correct, "wrong": wrong, "unsure": unsure}
+
+    def test_waits_before_any_review(self):
+        got = apply_contact_reviews(self.PAGE, self.path(self.stats(0, 0)))
+        for part in ("Waiting", "33 listed", "browser extension"):
+            self.assertIn(part, got)
+
+    def test_collects_below_30_decided_and_leaves_unsure_out(self):
+        got = apply_contact_reviews(self.PAGE, self.path(self.stats(20, 2, unsure=3)))
+        for part in ("Collecting", "91% so far", "20 of 22", "3 unsure left out", "2 wrong"):
+            self.assertIn(part, got)
+
+    def test_met_when_the_lower_bound_clears_70_percent_on_30(self):
+        got = apply_contact_reviews(self.PAGE, self.path(self.stats(30, 1)))
+        self.assertIn("Met", got)
+        self.assertIn("95% lower bound", got)
+
+    def test_below_target_when_the_lower_bound_misses(self):
+        got = apply_contact_reviews(self.PAGE, self.path(self.stats(20, 10)))
+        self.assertIn("Below target", got)
+
+    def test_keeps_the_page_without_a_file_or_with_a_broken_one(self):
+        self.assertEqual(apply_contact_reviews(self.PAGE, self.path(None)), self.PAGE)
+        self.assertEqual(apply_contact_reviews(self.PAGE, self.path("{not json")), self.PAGE)
+        self.assertEqual(apply_contact_reviews(self.PAGE, self.path({"correct": 1})), self.PAGE)
 
 
 class TestCloudData(unittest.TestCase):
