@@ -1,15 +1,50 @@
 """CT 新網域候選併入每日流程：讀 tools/ct-watch.mjs 的每日 CSV，篩掉舊網域與 165 已收錄的未知年齡網域。"""
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
-from gapcheck.ctfeed import CT_DAILY_MAX, ct_domains, merge
+from gapcheck.ctfeed import CT_DAILY_MAX, ct_domains, feed_status, merge
 
 HEADER = "seen_utc,domain,host,score,reasons,issuer,log,registered\n"
 
 
 def row(domain, registered=""):
     return f"2026-12-05T01:00:00.000Z,{domain},www.{domain},4.50,tld=top,Let's Encrypt,Argon,{registered}\n"
+
+
+class TestFeedStatus(unittest.TestCase):
+    NOW = datetime(2026, 12, 27, 1, 40, tzinfo=timezone.utc)  # 台北 12/27 09:40
+
+    def status(self, files):
+        with tempfile.TemporaryDirectory() as tmp:
+            for day, text in files.items():
+                Path(tmp, f"{day}.csv").write_text(HEADER + text, encoding="utf-8")
+            return feed_status(Path(tmp), self.NOW)
+
+    @staticmethod
+    def seen(at):
+        return f"{at},a.top,www.a.top,4.50,tld=top,LE,Argon,\n"
+
+    def test_recent_candidate_is_ok(self):
+        self.assertTrue(self.status({"2026-12-27": self.seen("2026-12-27T01:10:00.000Z")})[0])
+
+    def test_yesterdays_file_counts_when_recent_enough(self):
+        self.assertTrue(self.status({"2026-12-26": self.seen("2026-12-26T15:59:00.000Z")})[0])
+
+    def test_feed_that_stopped_yesterday_is_reported_with_its_last_time(self):
+        ok, msg = self.status({"2026-12-26": self.seen("2026-12-26T08:00:00.000Z")})
+        self.assertFalse(ok)
+        self.assertIn("2026-12-26 16:00", msg)
+
+    def test_no_files_and_no_folder_are_reported(self):
+        self.assertFalse(self.status({})[0])
+        ok, msg = feed_status(Path("/nonexistent/ct"), self.NOW)
+        self.assertFalse(ok)
+        self.assertIn("掛載", msg)
+
+    def test_half_written_last_line_is_ignored(self):
+        self.assertTrue(self.status({"2026-12-27": self.seen("2026-12-27T01:10:00.000Z") + "2026-12-2"})[0])
 
 
 class TestCtDomains(unittest.TestCase):

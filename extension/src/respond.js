@@ -65,13 +65,35 @@ export function startGuard(view) {
   globalThis.jamGuard?.install(view);
 }
 
+/**
+ * Runs in the page's own world (executeScript world MAIN), where a page's "Copy" button calls
+ * navigator.clipboard.writeText, which fires no copy event the guard could see. Wraps writeText so the page
+ * still copies as before, and first hands the text to the guard as a DOM event named `name`; the guard checks
+ * it on the device. Self-contained: executeScript sends only this function's source.
+ */
+export function hookClipboard(name) {
+  const proto = globalThis.Clipboard?.prototype;
+  const current = proto?.writeText;
+  if (typeof current !== "function") return;
+  // Injected again into the same page: keep one wrapper, announce under the name the guard was last given.
+  if (current.jamEvent) { current.jamEvent = name; return; }
+  const writeText = function (text, ...rest) {
+    const copied = String(text); // once, so the guard sees exactly what the clipboard gets
+    try { document.dispatchEvent(new CustomEvent(writeText.jamEvent, { detail: copied })); } catch { /* copy anyway */ }
+    return current.call(this, copied, ...rest);
+  };
+  writeText.jamEvent = name;
+  proto.writeText = writeText;
+}
+
 /** The interaction guard on every suspicious page; "Got it" hides only the banner. A tab closed or
  * navigated meanwhile makes an injection fail; there is then no page to warn on. */
 async function showIfAllowed({ tabId, url, result, api, dismissed }) {
-  const view = bannerView(result.match, url);
+  const view = { ...bannerView(result.match, url), copyEvent: `jam-copy-${crypto.randomUUID()}` };
   if (!(await api.permissions.contains({ origins: SITE_ORIGINS }))) return;
   const inject = (what) => api.scripting.executeScript({ target: { tabId }, ...what });
-  await inject({ files: ["guard.js"] }).then(() => inject({ func: startGuard, args: [view] })).catch(() => {});
+  await inject({ files: ["guard.js"] }).then(() => inject({ func: startGuard, args: [view] }))
+    .then(() => inject({ func: hookClipboard, args: [view.copyEvent], world: "MAIN" })).catch(() => {});
   if (wasDismissed(dismissed, tabId, view.host)) return;
   await inject({ func: showBanner, args: [view] }).catch(() => {});
 }
