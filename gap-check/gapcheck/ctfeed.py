@@ -5,12 +5,14 @@ ct-watch 已用名稱分數篩過、並丟掉註冊超過 30 天的續發憑證�
 標記仍走 daily_watch 原流程：要有網站證據才標記，沒有就列候選。
 """
 import csv
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import AbstractSet, Dict, Iterable, Iterator, List, Mapping, Optional, Sequence, Set, Tuple
 
 CT_MAX_AGE = 30  # 天；與 tools/ct-watch.mjs MAX_AGE_DAYS 相同
 CT_DAILY_MAX = 3000  # 每日最多併入筆數；試跑每天約 480 個網域
+CT_MAX_SILENCE = timedelta(hours=12)  # 正常每天數百筆以上，半天沒有新候選就是中斷
+TAIPEI = timezone(timedelta(hours=8))
 
 
 def _rows(path: Path) -> Iterator[Mapping[str, str]]:
@@ -60,3 +62,26 @@ def merge(nrd: Sequence[str], ct: Sequence[str]) -> Tuple[List[str], Set[str]]:
     known = set(nrd)
     only_ct = [d for d in ct if d not in known]
     return list(nrd) + only_ct, set(only_ct)
+
+
+def _seen(row: Mapping[str, str]) -> Optional[datetime]:
+    try:
+        return datetime.strptime(row.get("seen_utc") or "", "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def feed_status(ct_dir: Path, now: datetime) -> Tuple[bool, str]:
+    """CT 來源是否還有新候選；回傳 (正常, 說明)。只看昨天與今天的檔案，和併入每日試辦的範圍相同。"""
+    if not ct_dir.is_dir():
+        return False, f"CT 來源中斷：找不到 {ct_dir}（掛載異常）"
+    today = now.astimezone(TAIPEI).date()
+    days = [today - timedelta(days=1), today]
+    times = [t for d in days for t in map(_seen, _rows(ct_dir / f"{d.isoformat()}.csv")) if t]
+    if not times:
+        return False, "CT 來源中斷：昨天與今天都沒有候選，請到 NAS 檢查 ct-watch"
+    last = max(times)
+    label = f"最後一筆候選 {last.astimezone(TAIPEI):%Y-%m-%d %H:%M}（台北時間）"
+    if now - last > CT_MAX_SILENCE:
+        return False, f"CT 來源中斷：{label}，請到 NAS 檢查 ct-watch"
+    return True, f"CT 來源正常：{label}"

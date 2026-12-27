@@ -16,11 +16,15 @@ Keep every claim here in step with `jam-site/privacy.html` and the code.
 
 ## Short description (at most 132 characters)
 
-en: Warns before a known scam site opens. Checks run on your device; only short 8-character hash prefixes are ever sent.
+en: Install it now for your parents and children to help keep them from scams. Warns before known scam sites open.
 
-zh-TW: 開啟已知詐騙網站前先警告。檢查在你的電腦上進行，最多只送出 8 碼雜湊前綴，不送瀏覽紀錄。
+zh-TW: 請立即幫你的長輩與子女安裝，避免詐騙。開啟已知詐騙網站前先警告，檢查在你的電腦上進行，不送瀏覽紀錄。
 
 ## Detailed description (en)
+
+**Install it now for your parents and children, to help keep them from scams.** Scams reach older parents through
+LINE links and children through games and shopping sites; a warning before the page opens gives them a moment to stop. When you set it up for them, turn on site access in the
+menu so suspicious sites get the banner and prompts too.
 
 Scam Jammer warns you before a known scam site opens: fake shops, fake investment and gambling sites, phishing pages
 and look-alike login pages. It is built in Taiwan and uses Taiwan's 165 anti-fraud data among its sources.
@@ -40,6 +44,9 @@ by email to appeal@jambrowser.com. Other questions: https://github.com/jamxu/ear
 ## Detailed description (zh-TW)
 
 The extension shows Chinese in a zh-TW browser (`extension/src/_locales/zh_TW`), so this text quotes its Chinese labels.
+
+**請立即幫你的長輩與子女安裝，避免詐騙。** 長輩常在 LINE 收到詐騙連結，孩子常在遊戲與購物網站遇到詐騙；
+頁面打開前先跳出警告，讓他們有機會停下來。幫家人安裝時，記得在選單開啟網站存取權限，可疑網站才會顯示提醒。
 
 詐騙干擾器會在已知詐騙網站開啟前先警告你，包括假購物、假投資、博弈、釣魚和仿冒登入頁。
 在台灣開發，名單來源包含 165 反詐騙資料。
