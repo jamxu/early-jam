@@ -42,6 +42,14 @@
   /** Worth asking the background about: one letters-and-digits token of an address's length. */
   const mayBeAddress = (text) => ONE_TOKEN.test(text);
 
+  /** What a copy took: the selected part of a focused text field (getSelection misses it in Firefox and for
+   * hidden copy fields), else the page selection. A password field is never read. */
+  function copiedText(active, selection) {
+    const field = /^(INPUT|TEXTAREA)$/.test(active?.tagName ?? "") && typeof active.selectionStart === "number";
+    if (field) return active.type === "password" ? "" : String(active.value).slice(active.selectionStart, active.selectionEnd).trim();
+    return String(selection ?? "").trim();
+  }
+
 
   const STYLE = `
     :host { all: initial; }
@@ -119,8 +127,16 @@
     return isCardField(attrs) ? "card" : null;
   }
 
+  // The installed guard's copy check, for clipboard events under any name a later injection brings.
+  let onCopied = null;
+  function listenForCopies(name) {
+    if (name) document.addEventListener(name, (e) => onCopied?.(e.detail), true);
+  }
+
   function install(view) {
-    if (location.hostname !== view.host || globalThis.jamGuardOn) return;
+    if (location.hostname !== view.host) return;
+    listenForCopies(view.copyEvent); // also when already on: the page hook now announces under this name
+    if (globalThis.jamGuardOn) return;
     globalThis.jamGuardOn = true;
     const confirmed = new Set();
     const askOnce = createAsk(view);
@@ -158,8 +174,9 @@
       ask("line").then((ok) => ok && link.click());
     }
 
-    function onCopy() {
-      const text = String(getSelection() ?? "").trim();
+    // Copies from the page selection, a text field, or a page's "Copy" button (hookClipboard's event).
+    function checkCopied(raw) {
+      const text = typeof raw === "string" ? raw.trim() : "";
       if (confirmed.has("wallet") || !mayBeAddress(text)) return;
       Promise.resolve().then(() => chrome.runtime.sendMessage({ type: "jam-copy-check", text }))
         .then((answer) => answer?.wallet && ask("wallet")).catch(() => {});
@@ -171,10 +188,11 @@
     addEventListener("submit", onSubmit, true);
     addEventListener("click", onClick, true);
     addEventListener("auxclick", onClick, true);
-    addEventListener("copy", onCopy, true);
+    addEventListener("copy", () => checkCopied(copiedText(document.activeElement, getSelection())), true);
+    onCopied = checkCopied;
     // A field focused before the guard started (autofocus, or a click during the check) fires no focusin.
     guardField(document.activeElement, fieldKind(document.activeElement));
   }
 
-  globalThis.jamGuard = { isLineInvite, isCardField, isCardNumber, mayBeAddress, install };
+  globalThis.jamGuard = { isLineInvite, isCardField, isCardNumber, mayBeAddress, copiedText, install };
 })();

@@ -27,7 +27,8 @@ const LOCALE = process.env.JAM_LOCALE ?? "en-US";
 
 const PAGE = `<!doctype html><title>Login</title><h1>Member login</h1>
 <form action="/send" method="post"><input id="pw" type="password" name="pw"><button id="go">Sign in</button></form>
-<a id="line" href="https://line.me/ti/p/~demo01">Add us on LINE</a><p id="addr">${ADDRESS}</p>`;
+<a id="line" href="https://line.me/ti/p/~demo01">Add us on LINE</a><p id="addr">${ADDRESS}</p>
+<button id="copy-btn" type="button" onclick="navigator.clipboard.writeText('${ADDRESS}').catch(() => {})">Copy</button>`;
 
 function listen(port, handler) {
   return new Promise((resolve) => { const s = createServer(handler).listen(port, "127.0.0.1", () => resolve(s)); });
@@ -60,7 +61,9 @@ async function launch(chromium) {
   return chromium.launchPersistentContext(await mkdtemp(`${tmpdir()}/jam-e2e-guard-`), {
     channel: "chromium", locale: LOCALE,
     args: [`--disable-extensions-except=${DIST}`, `--load-extension=${DIST}`, `--lang=${LOCALE}`,
-      "--host-resolver-rules=MAP * 127.0.0.1, EXCLUDE localhost"],
+      "--host-resolver-rules=MAP * 127.0.0.1, EXCLUDE localhost",
+      // The Clipboard API exists only on secure pages; the demo site is plain http.
+      `--unsafely-treat-insecure-origin-as-secure=http://${SITE}:${PAGE_PORT}`],
   });
 }
 
@@ -88,6 +91,17 @@ async function checkWallet(tab) {
   if (SHOTS) await tab.screenshot({ path: `${SHOTS}/guard-wallet.png` });
 }
 
+/** A page's own Copy button (navigator.clipboard.writeText) reaches the guard across worlds. The wallet
+ * notice shows once per page, so this runs on a fresh load. */
+async function checkCopyButton(tab) {
+  if (parseWallet(ADDRESS) === null) return;
+  await tab.goto(`http://${SITE}:${PAGE_PORT}/login`);
+  await tab.waitForSelector("#jam-suspicious-banner", { state: "attached", timeout: 20_000 });
+  await tab.click("#copy-btn");
+  await tab.waitForSelector("#jam-guard", { state: "attached", timeout: 5000 });
+  if (SHOTS) await tab.screenshot({ path: `${SHOTS}/guard-copy-button.png` });
+}
+
 async function checkPage(tab) {
   await tab.setViewportSize({ width: 1280, height: 800 });
   await waitForBloom(tab);
@@ -99,6 +113,7 @@ async function checkPage(tab) {
   assert.ok(!seen.some((u) => u.startsWith("PAGE POST")), "the form must be held until the user continues");
   await expectPrompt(tab, () => tab.click("#line"));
   await checkWallet(tab);
+  await checkCopyButton(tab);
 }
 
 async function run(chromium) {

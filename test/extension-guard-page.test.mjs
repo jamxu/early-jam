@@ -7,7 +7,7 @@ import { after, describe, test } from "node:test";
 import assert from "node:assert/strict";
 
 import { messageFrom } from "../extension/src/i18n.js";
-import { bannerView } from "../extension/src/respond.js";
+import { bannerView, hookClipboard } from "../extension/src/respond.js";
 
 /** English interface text, as chrome.i18n gives it in an English browser. */
 const EN = JSON.parse(await readFile(new URL("../extension/src/_locales/en/messages.json", import.meta.url), "utf8"));
@@ -19,7 +19,10 @@ const PAGE = `<!doctype html><title>shop</title><h1>Checkout</h1>
 <form action="/send" method="post"><input id="user" name="user"><input id="pw" type="password" name="pw">
 <input id="card" autocomplete="cc-number"><input id="plain" name="note"><button id="go">Pay</button></form>
 <a id="line" href="https://line.me/ti/p/~scam01">Add us on LINE</a> <a id="other" href="/about">About</a>
-<p id="addr">bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq</p>`;
+<p id="addr">bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq</p>
+<input id="addr-field" value="bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq" readonly>
+<button id="copy-btn" type="button" onclick="navigator.clipboard.writeText('bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq').catch(() => {})">Copy</button>`;
+const COPY_EVENT = "jam-copy-page-test";
 
 async function launch() {
   try {
@@ -42,7 +45,9 @@ async function openPage({ host = HOST, wallet = false, before } = {}) {
   await page.evaluate((w) => { window.chrome = { runtime: { sendMessage: async () => ({ wallet: w }) } }; }, wallet);
   if (before) await page.evaluate(before);
   await page.addScriptTag({ content: GUARD });
-  await page.evaluate((view) => window.jamGuard.install(view), bannerView({ label: "SUSPICIOUS" }, `https://${host}/`));
+  const view = { ...bannerView({ label: "SUSPICIOUS" }, `https://${host}/`), copyEvent: COPY_EVENT };
+  await page.evaluate((v) => window.jamGuard.install(v), view);
+  await page.evaluate(`(${hookClipboard})(${JSON.stringify(COPY_EVENT)})`);
   return { page, requests };
 }
 
@@ -155,6 +160,40 @@ describe("interaction guard in a page", { skip }, () => {
     const { page } = await openPage({ wallet: true });
     await copyAddress(page);
     await page.waitForSelector("#jam-guard", { state: "attached" });
+    await page.close();
+  });
+
+  test("copying a wallet address selected inside a text field shows a notice", async () => {
+    const { page } = await openPage({ wallet: true });
+    await page.locator("#addr-field").focus();
+    await page.evaluate(() => { document.activeElement.select(); document.execCommand("copy"); });
+    await page.waitForSelector("#jam-guard", { state: "attached" });
+    await page.close();
+  });
+
+  test("a page's Copy button that writes a wallet address to the clipboard shows a notice", async () => {
+    const { page, requests } = await openPage({ wallet: true });
+    await page.click("#copy-btn");
+    await page.waitForSelector("#jam-guard", { state: "attached" });
+    assert.equal(requests.length, 1, "only the page itself was loaded");
+    await page.close();
+  });
+
+  test("injected again with a new event name, the Copy button still reaches the guard", async () => {
+    const { page } = await openPage({ wallet: true });
+    const view = { ...bannerView({ label: "SUSPICIOUS" }, `https://${HOST}/`), copyEvent: "jam-copy-again" };
+    await page.evaluate((v) => window.jamGuard.install(v), view);
+    await page.evaluate(`(${hookClipboard})("jam-copy-again")`);
+    await page.click("#copy-btn");
+    await page.waitForSelector("#jam-guard", { state: "attached" });
+    await page.close();
+  });
+
+  test("a Copy button with text that is not a wallet shows nothing", async () => {
+    const { page } = await openPage({ wallet: false });
+    await page.click("#copy-btn");
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 50)));
+    assert.equal(await asking(page), false);
     await page.close();
   });
 
