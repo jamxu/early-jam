@@ -118,10 +118,11 @@ describe("bannerView", () => {
     assert.match(view.body, /not confirmed/i);
   });
 
-  test("says the site was reported, not checked by Jam, when only outside reports list it", () => {
+  test("says another list has the site, not decided by Jam, when only outside lists carry it", () => {
     const view = bannerView({ label: "SUSPICIOUS", sources: ["tw165-invest"] }, URL_);
     assert.doesNotMatch(view.body, /automatic/i);
-    assert.match(view.body, /reported/i);
+    assert.match(view.body, /on another list/i);
+    assert.match(view.body, /not decided/i);
     assert.match(view.body, /Taiwan 165 investment scam reports/);
   });
 });
