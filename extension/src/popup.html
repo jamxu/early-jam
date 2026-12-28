@@ -12,6 +12,15 @@
       <span class="brand-by">by JamBrowser</span>
     </header>
     <section class="status" id="status" aria-live="polite">
+      <div class="radar status-radar" aria-hidden="true">
+        <div class="radar-rings"></div>
+        <span class="blip" style="--x:30%;--y:36%"></span>
+        <span class="blip" style="--x:62%;--y:74%"></span>
+        <span class="blip" style="--x:24%;--y:64%"></span>
+        <span class="blip threat" style="--x:70%;--y:30%"></span>
+        <div class="radar-sweep"></div>
+        <span class="radar-center"></span>
+      </div>
       <p class="kicker" data-i18n="popupKicker">This site</p>
       <p class="status-verdict" id="verdict" data-i18n="popupChecking">Checking…</p>
       <p class="status-host" id="host"></p>
