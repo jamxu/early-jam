@@ -97,4 +97,41 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 v
 .banner-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
 .analyze { display: grid; gap: .5rem; }
 .analyze ul { margin: 0; padding-left: 1.1rem; }
-@media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn:active { transform: none; } }
+
+/* Radar sweep, same as jambrowser.com's hero. Decorative: the verdict text says the same thing. */
+:root { --radar-glow: #2BE38A; --radar-bg: radial-gradient(circle, #FBFEFC 0, #F1F8F4 70%); --radar-line: #CFE9DB; }
+@media (prefers-color-scheme: dark) { :root { --radar-bg: radial-gradient(circle, #13201A 0, #0F1914 70%); --radar-line: #1F3A2C; } }
+.radar { position: relative; flex: none; aspect-ratio: 1; border-radius: 50%; background: var(--radar-bg);
+  border: 1px solid var(--radar-line); overflow: hidden; }
+.radar-rings { position: absolute; inset: 0; border-radius: 50%; background:
+  radial-gradient(circle, transparent 0 32.6%, var(--radar-line) 33% 34%, transparent 34.4% 65.6%, var(--radar-line) 66% 67%, transparent 67.4%),
+  linear-gradient(var(--radar-line), var(--radar-line)) center / 1px 100% no-repeat,
+  linear-gradient(var(--radar-line), var(--radar-line)) center / 100% 1px no-repeat; }
+.radar-sweep { position: absolute; inset: 0; border-radius: 50%; animation: sweep 3.4s linear infinite;
+  background: conic-gradient(from 0deg, transparent 0deg 280deg, rgba(43, 227, 138, .08) 300deg, rgba(43, 227, 138, .45) 358deg, var(--radar-glow) 360deg); }
+@keyframes sweep { to { transform: rotate(360deg); } }
+.radar-center { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--radar); }
+.blip { position: absolute; left: var(--x); top: var(--y); width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: var(--radar); opacity: .45; }
+.blip.threat { width: 10px; height: 10px; margin: -5px 0 0 -5px; background: var(--threat, var(--danger)); opacity: 0; transition: opacity .3s ease; }
+.blip.threat::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--threat, var(--danger)); animation: ping 1.4s ease-out infinite; }
+@keyframes ping { from { transform: scale(1); opacity: .9; } to { transform: scale(3.4); opacity: 0; } }
+
+/* Popup: the radar sits in the status card; a flagged site lights the threat blip. */
+.status { position: relative; padding-right: 5.6rem; }
+.status-radar { position: absolute; top: 1rem; right: 1rem; width: 64px; }
+.status.is-danger .blip.threat, .status.is-caution .blip.threat { opacity: 1; }
+.status.is-caution { --threat: #D98200; }
+
+/* Warning page: the radar has found this site; the alert mark sits on the hit. */
+.warn-radar, .status.is-danger .status-radar { --radar-line: color-mix(in srgb, var(--danger) 22%, transparent); }
+.warn-radar { width: 96px; }
+.warn-radar .radar-sweep, .status.is-danger .radar-sweep { background: conic-gradient(from 0deg, transparent 0deg 280deg, rgba(224, 52, 63, .06) 300deg, rgba(224, 52, 63, .35) 358deg, var(--danger) 360deg); }
+.warn-radar .warn-mark { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; }
+.warn-radar .warn-mark svg { width: 20px; height: 20px; }
+.warn-radar .warn-mark::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--danger); animation: ping 1.8s ease-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .radar-sweep { display: none; }
+  .blip.threat::after, .warn-radar .warn-mark::after { animation: none; }
+  .btn { transition: none; } .btn:active { transform: none; }
+}

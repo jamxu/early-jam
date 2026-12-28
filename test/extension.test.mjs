@@ -142,6 +142,26 @@ describe("extension styles", () => {
     const css = await readFile(new URL("../extension/src/jam.css", import.meta.url), "utf8");
     assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important;?\s*\}/);
   });
+
+  test("popup and warning page carry the site's radar sweep, hidden from screen readers and still for reduced motion", async () => {
+    const read = (f) => readFile(new URL(`../extension/src/${f}`, import.meta.url), "utf8");
+    const radar = (html) => { const start = html.indexOf('<div class="radar'); return html.slice(start, html.indexOf("\n      </div>", start)); };
+    for (const page of ["popup.html", "warning.html"]) {
+      const html = await read(page);
+      assert.match(html, /<div class="radar[^"]*" aria-hidden="true">/, page);
+      assert.match(radar(html), /class="radar-sweep"/, page);
+    }
+    assert.match(radar(await read("warning.html")), /class="warn-mark"/, "the alert mark sits inside the radar");
+    const css = await read("jam.css");
+    assert.match(css, /\.radar-sweep\s*\{[^}]*animation:\s*sweep/);
+    assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.radar-sweep\s*\{\s*display:\s*none/);
+    // popup.js sets these tone classes; the threat blip must light for both.
+    const popup = await read("popup.js");
+    for (const tone of ["is-danger", "is-caution"]) {
+      assert.match(popup, new RegExp(`"${tone}"`), tone);
+      assert.match(css, new RegExp(`\\.status\\.${tone} \\.blip\\.threat`), tone);
+    }
+  });
 });
 
 describe("extension icons", () => {

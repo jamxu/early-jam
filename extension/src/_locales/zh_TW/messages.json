@@ -46,7 +46,7 @@
     "message": "還沒經過人工確認，所以 JamBrowser 不會擋住這個頁面。"
   },
   "popupReportedVerdict": {
-    "message": "$LABEL$：有民眾檢舉過，還沒有判定",
+    "message": "$LABEL$：其他名單列入，JamBrowser 還沒有判定",
     "placeholders": {
       "label": {
         "content": "$1"
@@ -54,7 +54,7 @@
     }
   },
   "popupReportedDetail": {
-    "message": "檢舉來源：$SOURCES$。還沒經過判定，所以 JamBrowser 不會擋住這個頁面。",
+    "message": "列入來源：$SOURCES$。JamBrowser 還沒有判定，所以不會擋住這個頁面。",
     "placeholders": {
       "sources": {
         "content": "$1"
@@ -158,7 +158,7 @@
     "message": "JamBrowser 自動檢查在這裡發現詐騙跡象，但還沒經過人工確認，所以頁面照常開啟：登入、付款或加聯絡人之前請特別小心。"
   },
   "bannerReportedBody": {
-    "message": "這個網站被民眾檢舉過（$SOURCES$），還沒有判定，所以頁面照常開啟：登入、付款或加聯絡人之前請特別小心。",
+    "message": "這個網站被其他名單列入（$SOURCES$），JamBrowser 還沒有判定，所以頁面照常開啟：登入、付款或加聯絡人之前請特別小心。",
     "placeholders": {
       "sources": {
         "content": "$1"

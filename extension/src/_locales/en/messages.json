@@ -46,7 +46,7 @@
     "message": "Not confirmed by a person yet, so JamBrowser does not block the page."
   },
   "popupReportedVerdict": {
-    "message": "$LABEL$: reported by the public, not yet decided",
+    "message": "$LABEL$: on another list, not yet decided by JamBrowser",
     "placeholders": {
       "label": {
         "content": "$1"
@@ -54,7 +54,7 @@
     }
   },
   "popupReportedDetail": {
-    "message": "Reported in: $SOURCES$. Not decided yet, so JamBrowser does not block the page.",
+    "message": "Listed by: $SOURCES$. JamBrowser has not decided yet, so it does not block the page.",
     "placeholders": {
       "sources": {
         "content": "$1"
@@ -158,7 +158,7 @@
     "message": "JamBrowser's automatic checks found signs of a scam here. A person has not confirmed it yet, so the page stays open: be careful before you sign in, pay or add a contact."
   },
   "bannerReportedBody": {
-    "message": "People have reported this site ($SOURCES$), but it has not been decided yet, so the page stays open: be careful before you sign in, pay or add a contact.",
+    "message": "This site is on another list ($SOURCES$), but JamBrowser has not decided yet, so the page stays open: be careful before you sign in, pay or add a contact.",
     "placeholders": {
       "sources": {
         "content": "$1"
