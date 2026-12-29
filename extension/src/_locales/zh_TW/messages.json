@@ -8,9 +8,6 @@
   "extDescription": {
     "message": "開啟已知詐騙網站前先警告。檢查在你的電腦上進行，只送出雜湊前綴，不送網址。"
   },
-  "popupTag": {
-    "message": "測試版"
-  },
   "popupChecking": {
     "message": "檢查中…"
   },

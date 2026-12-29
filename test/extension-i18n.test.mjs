@@ -54,9 +54,11 @@ describe("message files", () => {
     assert.deepEqual(same, []);
   });
 
-  test("the first public release is tagged Beta / 測試版 in both languages (2026-12-22)", async () => {
-    assert.equal(EN.popupTag.message, "Beta");
-    assert.equal(ZH.popupTag.message, "測試版");
+  // 2026-12-29: the user dropped the Beta / 測試版 tag ahead of the 12/26 conditions.
+  test("no Beta / 測試版 tag remains in either language", async () => {
+    assert.equal(EN.popupTag, undefined);
+    assert.equal(ZH.popupTag, undefined);
+    for (const table of [EN, ZH]) assert.ok(Object.values(table).every((m) => !/\bBeta\b|測試版/i.test(m.message)));
   });
 
   // 2026-12-25: the header carries the store name, the tag moves to the footer with the version.
@@ -68,7 +70,7 @@ describe("message files", () => {
     assert.doesNotMatch(head, /popupTag/);
     const foot = html.slice(html.indexOf("<footer"), html.indexOf("</footer>"));
     assert.match(foot, /id="version"/);
-    assert.match(await read("popup.js"), /t\("popupTag"\)\} \$\{chrome\.runtime\.getManifest\(\)\.version\}/);
+    assert.match(await read("popup.js"), /\$\("version"\)\.textContent = `v\$\{chrome\.runtime\.getManifest\(\)\.version\}`/);
   });
 
   test("the interface names the service JamBrowser, as the website does, never a bare Jam", async () => {

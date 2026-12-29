@@ -95,5 +95,5 @@ async function main() {
 }
 
 localize(document);
-$("version").textContent = `${t("popupTag")} ${chrome.runtime.getManifest().version}`;
+$("version").textContent = `v${chrome.runtime.getManifest().version}`;
 main();
