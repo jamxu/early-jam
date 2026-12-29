@@ -14,7 +14,7 @@ import { SITE_ORIGINS } from "./src/respond.js";
 
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
 const PROD_API = "https://gotpajbondtyhqpparjb.supabase.co/functions/v1";
-const VERSION = "0.1.4";
+const VERSION = "0.1.5";
 // Rendered from jam-site/favicon.svg by store/icons.mjs.
 const ICONS = Object.fromEntries([16, 32, 48, 128].map((n) => [String(n), `icons/icon-${n}.png`]));
 

@@ -8,9 +8,6 @@
   "extDescription": {
     "message": "Warns before a known scam site opens. Checks run on your device; only hash prefixes are sent."
   },
-  "popupTag": {
-    "message": "Beta"
-  },
   "popupChecking": {
     "message": "Checking…"
   },
