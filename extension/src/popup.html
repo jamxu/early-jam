@@ -33,7 +33,15 @@
         (like shop.example.com) is sent, never the full address. JamBrowser checks it automatically, then a person reviews it.</p>
       <div id="analyze-result" aria-live="polite"></div>
     </section>
-    <section class="banner-opt" aria-labelledby="protection-title">
+    <section class="paste" aria-labelledby="paste-title">
+      <p class="kicker" id="paste-title" data-i18n="pasteTitle">Check a link or number</p>
+      <form id="paste-form" class="paste-form">
+        <input id="paste-input" type="text" autocomplete="off" spellcheck="false" aria-labelledby="paste-title">
+        <button class="btn btn-light" id="paste-btn" type="submit" data-i18n="pasteButton">Check</button>
+      </form>
+      <p class="meta" id="paste-result" aria-live="polite" data-i18n="pasteNote">Checked on this device.</p>
+    </section>
+    <section class="banner-opt" id="protection" aria-labelledby="protection-title">
       <p class="kicker" id="protection-title" data-i18n="popupProtection">Protection</p>
       <div class="banner-row">
         <p class="setting-title" id="banner-state" data-i18n="bannerSwitchTitle">Banner on suspicious sites</p>

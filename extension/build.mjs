@@ -3,9 +3,11 @@
 //   node extension/build.mjs
 //   node extension/build.mjs --api http://127.0.0.1:54321/functions/v1   # local or test API
 //   node extension/build.mjs --api … --key ~/jam-dev/jam-signing.pub.pem    # trust a local signing key
+//   node extension/build.mjs --zip      # store packages: extension/dist/scam-jammer-<browser>-<version>.zip
 
 import { createHash, createPublicKey } from "node:crypto";
 import { cp, readFile, rm, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -14,7 +16,9 @@ import { SITE_ORIGINS } from "./src/respond.js";
 
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
 const PROD_API = "https://gotpajbondtyhqpparjb.supabase.co/functions/v1";
-const VERSION = "0.1.5";
+// The site version of the release this build ships in (tools/site-version.mjs set writes it).
+const VERSION = (await readFile(new URL("version.txt", import.meta.url), "utf8")).trim();
+if (!/^\d+(\.\d+){0,3}$/.test(VERSION)) throw new Error(`extension/version.txt is not a version: ${VERSION}`);
 // Rendered from jam-site/favicon.svg by store/icons.mjs.
 const ICONS = Object.fromEntries([16, 32, 48, 128].map((n) => [String(n), `icons/icon-${n}.png`]));
 
@@ -25,7 +29,7 @@ export function manifest(browser, api) {
     // Name and description per language come from src/_locales (English unless the browser is zh-TW).
     manifest_version: 3, name: "__MSG_extName__", version: VERSION, default_locale: "en",
     description: "__MSG_extDescription__",
-    permissions: ["webNavigation", "storage", "activeTab", "scripting"],
+    permissions: ["webNavigation", "storage", "activeTab", "scripting", "contextMenus"],
     host_permissions: [`${new URL(api).origin}/*`, `${new URL(BLOOM_MIRROR_URL).origin}/*`],
     optional_host_permissions: SITE_ORIGINS,
     icons: ICONS,
@@ -65,9 +69,30 @@ async function buildFor(browser, api, keyPath) {
   return dir;
 }
 
+/** The store upload for `browser`, always in extension/dist (npm run extension:zip). */
+export const zipPath = (browser) => `${ROOT}dist/scam-jammer-${browser}-${VERSION}.zip`;
+
+/** Store packages must talk to the production API and trust only Jam's published key. */
+export function assertStoreBuild({ api, key }) {
+  if ((api ?? PROD_API) !== PROD_API) throw new Error("--zip needs the production API");
+  if (key) throw new Error("--zip cannot use a test signing key");
+}
+
+function zipBuild(browser, dir) {
+  const out = zipPath(browser);
+  execFileSync("zip", ["-qr", "-X", out, "."], { cwd: dir });
+  return out;
+}
+
 async function main() {
-  const { values } = parseArgs({ options: { api: { type: "string", default: PROD_API }, key: { type: "string" } } });
-  for (const browser of ["chrome", "firefox"]) process.stdout.write(`${await buildFor(browser, values.api, values.key)}\n`);
+  const { values } = parseArgs({ options: {
+    api: { type: "string", default: PROD_API }, key: { type: "string" }, zip: { type: "boolean", default: false } } });
+  if (values.zip) assertStoreBuild(values);
+  for (const browser of ["chrome", "firefox"]) {
+    const dir = await buildFor(browser, values.api, values.key);
+    await rm(zipPath(browser), { force: true });
+    process.stdout.write(`${values.zip ? zipBuild(browser, dir) : dir}\n`);
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

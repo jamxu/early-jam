@@ -185,7 +185,7 @@ describe("manifest for graded warnings", () => {
   test("site access is optional, so installing asks for nothing new", () => {
     for (const browser of ["chrome", "firefox"]) {
       const m = manifest(browser, "https://example.supabase.co/functions/v1");
-      assert.deepEqual([...m.permissions].sort(), ["activeTab", "scripting", "storage", "webNavigation"], browser);
+      assert.deepEqual([...m.permissions].sort(), ["activeTab", "contextMenus", "scripting", "storage", "webNavigation"], browser);
       assert.deepEqual(m.host_permissions, ["https://example.supabase.co/*", "https://feed.jambrowser.com/*"], browser);
       assert.deepEqual(m.optional_host_permissions, SITE_ORIGINS, browser);
     }
