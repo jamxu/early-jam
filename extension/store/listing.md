@@ -74,6 +74,7 @@ The extension shows Chinese in a zh-TW browser (`extension/src/_locales/zh_TW`),
 | `storage` | Remember, for the current browser session, sites the user chose to open anyway and banners they hid. |
 | `activeTab` | When the user opens the popup, read the current tab's address to show its status (checked on the device); on "Send this site to JamBrowser", send only its host name. |
 | `scripting` | Add the warning banner and the before-you-act prompts to sites flagged as suspicious. |
+| `contextMenus` | Add "Check this link with Scam Jammer" to the right-click menu on links; the link is checked on the device like a pasted one. |
 | Host: JamBrowser API, `feed.jambrowser.com` | Download the signed list of scam sites and send hash prefixes on a possible match. |
 | Optional host: all sites | Off until the user turns it on; needed to show the banner and prompts on suspicious sites. |
 
@@ -81,7 +82,8 @@ The extension shows Chinese in a zh-TW browser (`extension/src/_locales/zh_TW`),
 
 **Data usage** (declare conservatively; transmitted data counts even when hashed):
 - Web history: yes. On a possible match, 8-character SHA-256 prefixes of the visited site and its parent domains are
-  sent; they are shared by many unrelated sites, carry no user identifier and are not stored with any.
+  sent; they are shared by many unrelated sites, carry no user identifier and are not stored with any. The server adds
+  one to a daily count for each listed site a prefix returns (only the listed site, date and count; no IP or prefix).
 - Website content: yes. The host name of a site the user chooses to report, sent only on that button press.
 - All other categories (personally identifiable information, health, financial, authentication, personal
   communications, location, user activity): no.

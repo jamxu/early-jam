@@ -4,7 +4,7 @@
 
 import { hostOf } from "./allow.js";
 import { BLOOM_SOURCE, lookup, submitSite } from "./api.js";
-import { checkUrl, isReportOnly } from "./decide.js";
+import { checkPasted, checkUrl, isReportOnly } from "./decide.js";
 import { loadBloom } from "./feed.js";
 import { resultUrl, SITE_ORIGINS } from "./respond.js";
 import { labelText, localize, reasonText, sourcesText, t } from "./i18n.js";
@@ -79,7 +79,43 @@ function wireBannerSwitch(initial) {
   });
 }
 
+const PASTE = {
+  warn: (r) => (r.match.label === "SUSPICIOUS"
+    ? ["is-caution", t("pasteSuspicious", labelText("SUSPICIOUS"))]
+    : ["is-danger", t("pasteListed", labelText(r.match.label))]),
+  safe: () => ["", t("pasteSafe")],
+  skip: () => ["", t("pasteSkip")],
+};
+
+function showPaste([tone, text]) {
+  $("paste-result").className = `meta ${tone}`;
+  $("paste-result").textContent = text;
+}
+
+/** The pasted text is checked like a page: bloom on the device, hash prefixes only on a possible hit. */
+let pasteRun = 0; // only the latest check may show its result
+
+async function runPaste(event) {
+  event.preventDefault();
+  const run = ++pasteRun;
+  showPaste(["", t("popupChecking")]);
+  const answer = await checkPasted($("paste-input").value, { bloom: await loadBloom(BLOOM_SOURCE), lookup })
+    .then((result) => PASTE[result.verdict](result), () => ["", t("pasteError")]);
+  if (run === pasteRun) showPaste(answer);
+}
+
+/** Opened from the right-click menu: only the link check, not the current page (that would be this window). */
+function linkMode(link) {
+  for (const id of ["status", "analyze", "protection"]) $(id).hidden = true;
+  $("paste-input").value = link;
+  $("paste-form").requestSubmit();
+}
+
 async function main() {
+  $("paste-input").placeholder = t("pastePlaceholder");
+  $("paste-form").addEventListener("submit", runPaste);
+  const link = new URL(location.href).searchParams.get("check");
+  if (link) return linkMode(link);
   wireBannerSwitch(await showBannerSwitch());
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const url = tab?.url ?? "";

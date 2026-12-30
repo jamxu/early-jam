@@ -16,6 +16,9 @@ const hostOf = (url) => { try { return new URL(url).hostname; } catch { return "
 
 /** A site's result page, where the reasons are shown and appeals are made. The host sits after #, so it never
  * reaches a server. Empty when there is no host to link. */
+/** The popup page in "check a link" mode, for a link the user right-clicked; `getURL` is chrome.runtime.getURL. */
+export const checkPageUrl = (link, getURL) => getURL(`popup.html?check=${encodeURIComponent(link)}`);
+
 export const resultUrl = (host) => (host ? `${RESULT_BASE}${encodeURIComponent(host)}` : "");
 
 /** Dismissed banners, keyed by tab: one site per tab, cleared when the tab closes. Returns a new map. */

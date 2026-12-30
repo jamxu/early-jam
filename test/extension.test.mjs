@@ -99,10 +99,16 @@ describe("extension manifest", () => {
     for (const browser of ["chrome", "firefox"]) {
       const m = manifest(browser, API);
       assert.equal(m.manifest_version, 3);
-      assert.deepEqual(m.permissions.sort(), ["activeTab", "scripting", "storage", "webNavigation"], browser);
+      assert.deepEqual(m.permissions.sort(), ["activeTab", "contextMenus", "scripting", "storage", "webNavigation"], browser);
       assert.deepEqual(m.host_permissions, ["https://example.supabase.co/*", "https://feed.jambrowser.com/*"], browser);
       assert.equal(m.web_accessible_resources, undefined, browser);
     }
+  });
+
+  test("uses the version in extension/version.txt for both browsers", async () => {
+    const version = (await readFile(new URL("../extension/version.txt", import.meta.url), "utf8")).trim();
+    assert.equal(manifest("chrome", API).version, version);
+    assert.equal(manifest("firefox", API).version, version);
   });
 
   test("requires browsers whose WebCrypto verifies Ed25519 (the bloom signature)", () => {

@@ -135,3 +135,11 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 v
   .blip.threat::after, .warn-radar .warn-mark::after { animation: none; }
   .btn { transition: none; } .btn:active { transform: none; }
 }
+
+.paste-form { display: flex; gap: .5rem; margin: .5rem 0 .35rem; }
+.paste-form input { flex: 1; min-width: 0; padding: .45rem .7rem; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg); color: var(--ink); font: inherit; font-size: .85rem; }
+.paste-form input:focus-visible { outline: 2px solid var(--radar); outline-offset: 2px; }
+#paste-result.is-danger { color: var(--danger-text); font-weight: 600; }
+#paste-result.is-caution { color: #8A4F00; font-weight: 600; }
+@media (prefers-color-scheme: dark) { #paste-result.is-caution { color: #FFC266; } }

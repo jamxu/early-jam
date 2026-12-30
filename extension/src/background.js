@@ -7,7 +7,7 @@ import { hostOf, isAllowed } from "./allow.js";
 import { BLOOM_SOURCE, lookup } from "./api.js";
 import { actionFor, checkUrl } from "./decide.js";
 import { loadBloom } from "./feed.js";
-import { copyCheck, dismiss, forget, respond } from "./respond.js";
+import { checkPageUrl, copyCheck, dismiss, forget, respond } from "./respond.js";
 
 const DISMISSED = "bannerDismissed"; // storage.session: memory only, gone when the browser closes
 
@@ -66,6 +66,16 @@ chrome.runtime.onMessage.addListener(onMessage);
 chrome.tabs.onRemoved.addListener((tabId) => {
   updateDismissed((map) => forget(map, tabId)).catch(report("tab cleanup"));
 });
+const MENU_ID = "jam-check-link";
+
 chrome.runtime.onInstalled.addListener(() => {
   loadBloom(BLOOM_SOURCE).catch(report("list download"));
+  chrome.contextMenus.create({ id: MENU_ID, title: chrome.i18n.getMessage("menuCheckLink"), contexts: ["link"] });
+});
+
+/** Right-click on a link: check it in a small window, on the device like a pasted link. Nothing is sent here. */
+chrome.contextMenus.onClicked.addListener(({ menuItemId, linkUrl }) => {
+  if (menuItemId !== MENU_ID || !linkUrl) return;
+  const url = checkPageUrl(linkUrl, chrome.runtime.getURL);
+  chrome.windows.create({ url, type: "popup", width: 400, height: 360 }).catch(report("link check"));
 });

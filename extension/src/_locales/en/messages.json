@@ -293,5 +293,45 @@
   },
   "popupPrivacy": {
     "message": "Privacy"
+  },
+  "pasteTitle": {
+    "message": "Check a link or number"
+  },
+  "pastePlaceholder": {
+    "message": "Paste a link, phone number or @LINE ID"
+  },
+  "pasteButton": {
+    "message": "Check"
+  },
+  "pasteNote": {
+    "message": "Checked on this device. Only a short code is sent if it might be listed, never what you pasted."
+  },
+  "pasteListed": {
+    "message": "$LABEL$: on the known scam list. Do not open it or contact it.",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "pasteSuspicious": {
+    "message": "$LABEL$: flagged by automatic checks, not yet confirmed. Be careful.",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "pasteSafe": {
+    "message": "Not on the list. That does not prove it is safe."
+  },
+  "pasteSkip": {
+    "message": "Could not read this. Paste a web address, a phone number or a LINE ID like @abc123."
+  },
+  "pasteError": {
+    "message": "Could not check right now. Try again later."
+  },
+  "menuCheckLink": {
+    "message": "Check this link with Scam Jammer"
   }
 }
