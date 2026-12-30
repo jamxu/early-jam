@@ -47,9 +47,23 @@ async function bloomHits(keys, bloom) {
   return hashes.filter((h) => bloomHas(bloom, h));
 }
 
+const LINE_HANDLE = /^@[a-z0-9._-]{2,}$/i;
+
+/** Lookup keys for text pasted into the popup: a web address, a phone number or a LINE ID ("@id"), or null. */
+export function pastedKeys(text) {
+  const value = String(text ?? "").trim().replace(/^tel:/i, "");
+  if (!value) return null;
+  const parsed = parseTarget(LINE_HANDLE.test(value) ? `line:${value}` : value);
+  return parsed.lookupKeys ?? null;
+}
+
 /** { verdict: "skip" | "safe" | "warn", match? } for the page at `url`. */
-export async function checkUrl(url, { bloom, lookup }) {
-  const keys = pageKeys(url);
+export const checkUrl = (url, deps) => checkKeys(pageKeys(url), deps);
+
+/** The same check for pasted text; like pages, nothing leaves the device without a bloom hit. */
+export const checkPasted = (text, deps) => checkKeys(pastedKeys(text), deps);
+
+async function checkKeys(keys, { bloom, lookup }) {
   if (!keys) return { verdict: "skip" };
   const hits = await bloomHits(keys, bloom);
   if (!hits.length) return { verdict: "safe" };

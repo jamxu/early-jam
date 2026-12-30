@@ -293,5 +293,45 @@
   },
   "popupPrivacy": {
     "message": "隱私權政策"
+  },
+  "pasteTitle": {
+    "message": "檢查連結或號碼"
+  },
+  "pastePlaceholder": {
+    "message": "貼上連結、電話或 @LINE ID"
+  },
+  "pasteButton": {
+    "message": "檢查"
+  },
+  "pasteNote": {
+    "message": "在這台裝置上比對。只有可能在名單上時才送出一段短代碼，不會送出你貼上的內容。"
+  },
+  "pasteListed": {
+    "message": "$LABEL$：在已知的詐騙名單上，不要打開或聯絡。",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "pasteSuspicious": {
+    "message": "$LABEL$：自動檢查發現可疑，還沒有人工確認，請小心。",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "pasteSafe": {
+    "message": "不在名單上。這不代表一定安全。"
+  },
+  "pasteSkip": {
+    "message": "看不懂這段內容。請貼上網址、電話號碼，或像 @abc123 的 LINE ID。"
+  },
+  "pasteError": {
+    "message": "現在無法檢查，請稍後再試。"
+  },
+  "menuCheckLink": {
+    "message": "用詐騙干擾器檢查這個連結"
   }
 }

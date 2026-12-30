@@ -22,7 +22,7 @@
 6. 「Send this site to Jam」（彈出視窗，只在網站不在名單上時出現）只送網域（例如 `shop.example.com`），路徑、查詢字串和 # 後面都不送；
    只在使用者按下按鈕時執行，按鈕旁有說明。Jam 收到後自動分析、存成待審（`analyze`），同一網站別人再送出算佐證。
    社群與通訊平台的帳號頁（`facebook.com/<帳號>`、`line.me/ti/p/…` 等）不送出：只送網域會變成回報整個平台；回報帳號另外處理。
-7. 不送 cookie、不帶任何識別碼、不記錄瀏覽歷史、不載入外部字型。權限只有 `webNavigation`、`storage`、`activeTab`、`scripting`
+7. 不送 cookie、不帶任何識別碼、不記錄瀏覽歷史、不載入外部字型。權限只有 `webNavigation`、`storage`、`activeTab`、`scripting`、`contextMenus`
    與 API 網域；網站存取權限是選用的，只在使用者開啟橫幅時要求。
 
 已知限制：Chrome MV3 不能暫停請求，需要連網查詢時（Bloom 命中）頁面可能已開始載入一瞬間才被導走；
