@@ -5,6 +5,7 @@
 import { bloomHas } from "./shared/bloom.js";
 import { parseTarget, URL_TYPE } from "./shared/canonical.js";
 import { prefixOf, sha256Hex } from "./shared/hash.js";
+import { lookalikeBrand } from "./shared/lookalike.js";
 
 const WARN_ORDER = ["SUSPICIOUS", "DANGEROUS", "CRITICAL"]; // least to most severe
 const WARN_LABELS = new Set(WARN_ORDER);
@@ -60,8 +61,19 @@ export function pastedKeys(text) {
 /** { verdict: "skip" | "safe" | "warn", match? } for the page at `url`. */
 export const checkUrl = (url, deps) => checkKeys(pageKeys(url), deps);
 
-/** The same check for pasted text; like pages, nothing leaves the device without a bloom hit. */
-export const checkPasted = (text, deps) => checkKeys(pastedKeys(text), deps);
+/** The same check for pasted text; like pages, nothing leaves the device without a bloom hit.
+ * A pasted web address also gets the look-alike name check, as when the page is opened. */
+export async function checkPasted(text, deps) {
+  const result = await checkKeys(pastedKeys(text), deps);
+  const host = result.verdict === "safe" ? pastedHost(text) : null;
+  const match = host && lookalikeMatch(`https://${host}/`, deps.brands);
+  return match ? { verdict: "warn", match } : result;
+}
+
+function pastedHost(text) {
+  const parsed = parseTarget(String(text ?? "").trim());
+  return parsed.type === URL_TYPE ? parsed.host : null;
+}
 
 async function checkKeys(keys, { bloom, lookup }) {
   if (!keys) return { verdict: "skip" };
@@ -70,4 +82,20 @@ async function checkKeys(keys, { bloom, lookup }) {
   const entries = await lookup([...new Set(hits.map(prefixOf))]);
   const match = mostSevere(entries.filter((e) => hits.includes(e.key_hash) && isWarning(e)));
   return match ? { verdict: "warn", match } : { verdict: "safe" };
+}
+
+/** A web page not on the list whose name imitates a listed brand: suspicious on this device only. */
+function lookalikeMatch(url, brands) {
+  if (!brands || !pageKeys(url)) return null;
+  const hit = lookalikeBrand(new URL(url).hostname, brands);
+  return hit && { label: "SUSPICIOUS", status: "ACTIVE", sources: ["jam-local"], lookalike: hit.brand, brandName: hit.name };
+}
+
+/** checkUrl, then the look-alike name check for pages the list does not know. `brands` is a lookalike.js
+ * index, or null when it failed to load. The name check sends nothing. */
+export async function checkPage(url, deps) {
+  const result = await checkUrl(url, deps);
+  if (result.verdict !== "safe") return result;
+  const match = lookalikeMatch(url, deps.brands);
+  return match ? { verdict: "warn", match } : result;
 }

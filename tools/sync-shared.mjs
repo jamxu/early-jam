@@ -5,7 +5,8 @@ import { copyFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 export const TARGETS = {
-  "extension/src/shared": ["canonical.js", "suffixes.js", "hash.js", "bloom.js", "text.js", "wallet.js"],
+  "extension/src/shared": ["canonical.js", "suffixes.js", "hash.js", "bloom.js", "signedfeed.js", "text.js", "wallet.js",
+    "lookalike.js", "brands.json", "popular-domains.json"],
 };
 
 async function main() {

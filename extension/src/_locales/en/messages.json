@@ -333,5 +333,21 @@
   },
   "menuCheckLink": {
     "message": "Check this link with Scam Jammer"
+  },
+  "bannerLookalikeBody": {
+    "message": "This address looks like $BRAND$, but it is not one of $BRAND$'s own sites. Check the address before you sign in or pay.",
+    "placeholders": {
+      "brand": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupLookalikeDetail": {
+    "message": "The address looks like $BRAND$ but is not one of its official sites. This was checked on your device only.",
+    "placeholders": {
+      "brand": {
+        "content": "$1"
+      }
+    }
   }
 }
