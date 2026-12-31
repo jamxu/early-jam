@@ -36,6 +36,11 @@ const guardText = () => ({
   goBack: t("guardGoBack"), continueAnyway: t("guardContinue"), ok: t("guardOk"), seeWhy: t("bannerSeeWhy"),
 });
 
+const bannerBody = (match) => {
+  if (match.lookalike) return t("bannerLookalikeBody", match.brandName);
+  return isReportOnly(match) ? t("bannerReportedBody", sourcesText(match.sources)) : t("bannerBody");
+};
+
 /** Text and links for the banner and the guard, in the browser's language: injected code has no i18n of
  * its own to rely on. */
 export function bannerView(match, url) {
@@ -44,10 +49,10 @@ export function bannerView(match, url) {
     host,
     lang: t("lang"),
     title: t("bannerTitle"),
-    body: isReportOnly(match) ? t("bannerReportedBody", sourcesText(match.sources)) : t("bannerBody"),
+    body: bannerBody(match),
     labels: { seeWhy: t("bannerSeeWhy"), report: t("bannerReport"), gotIt: t("bannerGotIt") },
     guard: guardText(),
-    resultUrl: resultUrl(host),
+    resultUrl: match.lookalike ? "" : resultUrl(host), // a look-alike is judged on the device; the result page has nothing on it
   };
 }
 
@@ -141,7 +146,7 @@ export function showBanner(view) {
   const text = make("p", { className: "text" });
   text.append(make("strong", { textContent: view.title }), view.body);
   const actions = make("div", { className: "actions" });
-  actions.append(link(view.labels.seeWhy, view.resultUrl), link(view.labels.report, view.resultUrl), close);
+  actions.append(...(view.resultUrl ? [link(view.labels.seeWhy, view.resultUrl), link(view.labels.report, view.resultUrl)] : []), close);
   const bar = make("div", { className: "bar" });
   bar.setAttribute("role", "alert");
   bar.append(text, actions);

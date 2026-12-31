@@ -84,7 +84,8 @@
     const dialog = make("dialog");
     dialog.setAttribute("aria-labelledby", "t");
     const row = make("div", { className: "row" });
-    row.append(make("a", { textContent: text.seeWhy, href: view.resultUrl, target: "_blank", rel: "noopener noreferrer" }), ...buttons(kind, text, close));
+    const seeWhy = view.resultUrl ? [make("a", { textContent: text.seeWhy, href: view.resultUrl, target: "_blank", rel: "noopener noreferrer" })] : [];
+    row.append(...seeWhy, ...buttons(kind, text, close));
     dialog.append(make("h2", { id: "t", textContent: title }), make("p", { textContent: body }), row);
     return dialog;
   }

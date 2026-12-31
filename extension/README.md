@@ -36,7 +36,7 @@ npm run extension   # 產生 extension/dist/chrome 與 extension/dist/firefox
 ```
 
 - **Chrome／Edge 137+**：`chrome://extensions`（Edge 為 `edge://extensions`）→ 開啟開發人員模式 →「載入未封裝項目」→ 選 `extension/dist/chrome`。
-- **Firefox 129+**：`about:debugging#/runtime/this-firefox` →「載入暫用附加元件」→ 選 `extension/dist/firefox/manifest.json`（關閉 Firefox 後會移除）。
+- **Firefox 140+**：`about:debugging#/runtime/this-firefox` →「載入暫用附加元件」→ 選 `extension/dist/firefox/manifest.json`（關閉 Firefox 後會移除）。
 
 本機 API：`npm run bloom` 需要簽章金鑰，本機用自己產生的測試金鑰（不要用正式私鑰）：
 

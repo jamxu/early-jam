@@ -5,7 +5,8 @@
 
 import { hostOf, isAllowed } from "./allow.js";
 import { BLOOM_SOURCE, lookup } from "./api.js";
-import { actionFor, checkUrl } from "./decide.js";
+import { loadBrands } from "./brands.js";
+import { actionFor, checkPage } from "./decide.js";
 import { loadBloom } from "./feed.js";
 import { checkPageUrl, copyCheck, dismiss, forget, respond } from "./respond.js";
 
@@ -16,7 +17,7 @@ function warningUrl(url, match) {
   return chrome.runtime.getURL(`warning.html?${params}`);
 }
 
-const check = async (url) => checkUrl(url, { bloom: await loadBloom(BLOOM_SOURCE), lookup });
+const check = async (url) => checkPage(url, { bloom: await loadBloom(BLOOM_SOURCE), lookup, brands: await loadBrands() });
 
 async function dismissedMap() {
   return (await chrome.storage.session.get(DISMISSED))[DISMISSED] ?? {};
