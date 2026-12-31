@@ -22,6 +22,14 @@ if (!/^\d+(\.\d+){0,3}$/.test(VERSION)) throw new Error(`extension/version.txt i
 // Rendered from jam-site/favicon.svg by store/icons.mjs.
 const ICONS = Object.fromEntries([16, 32, 48, 128].map((n) => [String(n), `icons/icon-${n}.png`]));
 
+/** AMO add-on id (permanent once uploaded). A hash prefix of a site on a possible hit leaves the device, so it is
+ * declared as browsing activity; Firefox 140 is the first to ask for that consent at install. */
+const FIREFOX_GECKO = {
+  id: "scam-jammer@jambrowser.com",
+  strict_min_version: "140.0",
+  data_collection_permissions: { required: ["browsingActivity"] },
+};
+
 /** Manifest V3 for "chrome" or "firefox", allowed to reach only the API and the bloom mirror. Site access for the
  * suspicious-site banner is optional: the popup asks for it, so installing shows no new warning. */
 export function manifest(browser, api) {
@@ -35,10 +43,10 @@ export function manifest(browser, api) {
     icons: ICONS,
     action: { default_title: "__MSG_extName__", default_popup: "popup.html", default_icon: ICONS },
   };
-  // Ed25519 in WebCrypto, which checks the bloom signature: Chrome 137, Firefox 129.
+  // Ed25519 in WebCrypto, which checks the bloom signature: Chrome 137, Firefox 129 (140 for the consent below).
   if (browser === "chrome") return { ...base, minimum_chrome_version: "137", background: { service_worker: "background.js", type: "module" } };
   return { ...base, background: { scripts: ["background.js"], type: "module" },
-    browser_specific_settings: { gecko: { id: "prototype@jambrowser.com", strict_min_version: "129.0" } } };
+    browser_specific_settings: { gecko: FIREFOX_GECKO } };
 }
 
 /** { id, spki } for a public key PEM, as src/key.js holds it (id as in tools/signing.mjs keyId). */

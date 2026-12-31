@@ -113,14 +113,29 @@ describe("extension manifest", () => {
 
   test("requires browsers whose WebCrypto verifies Ed25519 (the bloom signature)", () => {
     assert.equal(manifest("chrome", API).minimum_chrome_version, "137");
-    assert.equal(manifest("firefox", API).browser_specific_settings.gecko.strict_min_version, "129.0");
+  });
+
+  test("Firefox 140 is the minimum: it shows the built-in data collection consent", () => {
+    assert.equal(manifest("firefox", API).browser_specific_settings.gecko.strict_min_version, "140.0");
   });
 
   test("uses each browser's background format", () => {
     assert.equal(manifest("chrome", API).background.service_worker, "background.js");
     const firefox = manifest("firefox", API);
     assert.deepEqual(firefox.background.scripts, ["background.js"]);
-    assert.ok(firefox.browser_specific_settings.gecko.id);
+  });
+
+  test("Firefox uses the permanent add-on id, not a personal address", () => {
+    assert.equal(manifest("firefox", API).browser_specific_settings.gecko.id, "scam-jammer@jambrowser.com");
+  });
+
+  test("Firefox declares that a site hash prefix leaves the device (AMO requires the declaration)", () => {
+    assert.deepEqual(manifest("firefox", API).browser_specific_settings.gecko.data_collection_permissions,
+      { required: ["browsingActivity"] });
+  });
+
+  test("the Chrome manifest has no Firefox-only keys", () => {
+    assert.equal(manifest("chrome", API).browser_specific_settings, undefined);
   });
 });
 

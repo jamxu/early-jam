@@ -4,14 +4,17 @@
 
 import { hostOf } from "./allow.js";
 import { BLOOM_SOURCE, lookup, submitSite } from "./api.js";
-import { checkPasted, checkUrl, isReportOnly } from "./decide.js";
+import { loadBrands } from "./brands.js";
+import { checkPage, checkPasted, isReportOnly } from "./decide.js";
 import { loadBloom } from "./feed.js";
 import { resultUrl, SITE_ORIGINS } from "./respond.js";
 import { labelText, localize, reasonText, sourcesText, t } from "./i18n.js";
 
 const $ = (id) => document.getElementById(id);
 
-const suspicious = (match) => (isReportOnly(match)
+const suspicious = (match) => (match.lookalike
+  ? ["is-caution", t("popupSuspiciousVerdict", labelText("SUSPICIOUS")), t("popupLookalikeDetail", match.brandName)]
+  : isReportOnly(match)
   ? ["is-caution", t("popupReportedVerdict", labelText("SUSPICIOUS")), t("popupReportedDetail", sourcesText(match.sources))]
   : ["is-caution", t("popupSuspiciousVerdict", labelText("SUSPICIOUS")), t("popupSuspiciousDetail")]);
 
@@ -80,7 +83,8 @@ function wireBannerSwitch(initial) {
 }
 
 const PASTE = {
-  warn: (r) => (r.match.label === "SUSPICIOUS"
+  warn: (r) => (r.match.lookalike ? ["is-caution", t("popupLookalikeDetail", r.match.brandName)]
+    : r.match.label === "SUSPICIOUS"
     ? ["is-caution", t("pasteSuspicious", labelText("SUSPICIOUS"))]
     : ["is-danger", t("pasteListed", labelText(r.match.label))]),
   safe: () => ["", t("pasteSafe")],
@@ -99,7 +103,7 @@ async function runPaste(event) {
   event.preventDefault();
   const run = ++pasteRun;
   showPaste(["", t("popupChecking")]);
-  const answer = await checkPasted($("paste-input").value, { bloom: await loadBloom(BLOOM_SOURCE), lookup })
+  const answer = await checkPasted($("paste-input").value, { bloom: await loadBloom(BLOOM_SOURCE), lookup, brands: await loadBrands() })
     .then((result) => PASTE[result.verdict](result), () => ["", t("pasteError")]);
   if (run === pasteRun) showPaste(answer);
 }
@@ -120,10 +124,10 @@ async function main() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const url = tab?.url ?? "";
   try {
-    const result = await checkUrl(url, { bloom: await loadBloom(BLOOM_SOURCE), lookup });
+    const result = await checkPage(url, { bloom: await loadBloom(BLOOM_SOURCE), lookup, brands: await loadBrands() });
     show(STATUS[result.verdict](result), hostOf(url));
-    $("analyze").hidden = result.verdict !== "safe";
-    showResultLink(result.verdict === "warn" ? resultUrl(hostOf(url)) : "");
+    $("analyze").hidden = result.verdict !== "safe" && !result.match?.lookalike;
+    showResultLink(result.verdict === "warn" && !result.match.lookalike ? resultUrl(hostOf(url)) : "");
   } catch {
     show(["", t("popupErrorVerdict"), t("popupErrorDetail")], hostOf(url));
   }

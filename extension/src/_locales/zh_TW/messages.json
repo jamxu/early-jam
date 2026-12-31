@@ -333,5 +333,21 @@
   },
   "menuCheckLink": {
     "message": "用詐騙干擾器檢查這個連結"
+  },
+  "bannerLookalikeBody": {
+    "message": "這個網址很像「$BRAND$」，但不是它的官方網站。登入或付款前請先確認網址。",
+    "placeholders": {
+      "brand": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupLookalikeDetail": {
+    "message": "網址很像「$BRAND$」，但不是它的官方網站。這是在你的裝置上判斷的，沒有送出任何資料。",
+    "placeholders": {
+      "brand": {
+        "content": "$1"
+      }
+    }
   }
 }
